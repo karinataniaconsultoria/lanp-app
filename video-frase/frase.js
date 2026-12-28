@@ -11,26 +11,26 @@ export const FAIXA_SEGURA = { topo: 270, base: ALTURA - 420, esquerda: 65, direi
 export const POSICOES = { em_cima: 'Em cima', meio: 'Meio', embaixo: 'Embaixo' };
 
 export const ESTILOS = {
-  // ESTILO2.png: serifada estreita branca, sombra suave, linhas bem juntas
-  delicado: {
-    id: 'delicado', nome: 'Delicado',
-    familia: 'Instrument Serif', peso: 400,
-    tamanho: 80, entrelinha: 0.92, espacamento: -1.5, engrossar: 1.3,
-    cor: '#ffffff',
-    sombra: { cor: '0,0,0', opacidade: 0.45, desfoque: 9, dy: 3 },
-    alinhamento: 'centro', largura_max: 0.50, largura_longa: 0.68, centro_y: 0.55, max_linhas: 5,
-  },
   // LC Serif = Source Serif 4 fixada em peso 430 e tamanho óptico 20
   caixa: {
-    id: 'caixa', nome: 'Caixa branca',
+    id: 'caixa', descricao: 'Caixa branca com texto serifado preto, alinhado à esquerda.', nome: 'Caixa branca',
     familia: 'LC Serif', peso: 400,
     tamanho: 47, entrelinha: 1.16, espacamento: 0, engrossar: 0,
     cor: '#141414',
     caixa: { cor: '#ffffff', x: 0.40, topo: 0.50, base: 0.42 },
     alinhamento: 'esquerda', largura_max: 0.74, centro_y: 0.55, max_linhas: 4,
   },
+  // ESTILO2.png: serifada estreita branca, sombra suave, linhas bem juntas
+  delicado: {
+    id: 'delicado', descricao: 'Serifada estreita branca, com sombra suave, centralizada.', nome: 'Delicado',
+    familia: 'Instrument Serif', peso: 400,
+    tamanho: 80, entrelinha: 0.92, espacamento: -1.5, engrossar: 1.3,
+    cor: '#ffffff',
+    sombra: { cor: '0,0,0', opacidade: 0.45, desfoque: 9, dy: 3 },
+    alinhamento: 'centro', largura_max: 0.50, largura_longa: 0.68, centro_y: 0.55, max_linhas: 5,
+  },
   contorno: {
-    id: 'contorno', nome: 'Contorno',
+    id: 'contorno', descricao: 'Serifada estreita grande, branca com contorno escuro, centralizada.', nome: 'Contorno',
     familia: 'Instrument Serif', peso: 400,
     tamanho: 76, entrelinha: 0.95, espacamento: -1.5, engrossar: 1.3,
     cor: '#ffffff',
@@ -40,7 +40,7 @@ export const ESTILOS = {
   },
   // LC Sans = TikTok Sans fixada em peso 800
   classico: {
-    id: 'classico', nome: 'Clássico',
+    id: 'classico', descricao: 'Sem serifa grossa, branca com contorno escuro fino, centralizada (como o texto padrão do Reels).', nome: 'Clássico',
     familia: 'LC Sans', peso: 800,
     tamanho: 54, entrelinha: 1.16, espacamento: -1.5, engrossar: 0,
     cor: '#ffffff',
@@ -49,6 +49,22 @@ export const ESTILOS = {
     alinhamento: 'centro', largura_max: 0.78, centro_y: 0.663, max_linhas: 5,
   },
 };
+
+export const FIXOS = Object.keys(ESTILOS);
+
+/** Escurece o que fica fora da faixa segura (só na prévia ampliada; não vai para o vídeo). */
+export function desenharGuia(ctx, W, H) {
+  const k = W / LARGURA;
+  const { topo, base, esquerda, direita } = Object.fromEntries(Object.entries(FAIXA_SEGURA).map(([n, v]) => [n, Math.round(v * k)]));
+  ctx.fillStyle = 'rgba(0,0,0,.47)';
+  ctx.fillRect(0, 0, W, topo);
+  ctx.fillRect(0, base, W, H - base);
+  ctx.fillRect(0, topo, esquerda, base - topo);
+  ctx.fillRect(direita, topo, W - direita, base - topo);
+  ctx.strokeStyle = 'rgba(255,255,255,.75)';
+  ctx.lineWidth = Math.max(1, Math.round(2 * k));
+  ctx.strokeRect(esquerda, topo, direita - esquerda, base - topo);
+}
 
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const segmentador = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('pt', { granularity: 'grapheme' }) : null;
@@ -263,6 +279,6 @@ export function desenharCamada(frase, estiloId, largura = LARGURA, posicao = 'me
 }
 
 export async function carregarFontes() {
-  const familias = [...new Set(Object.values(ESTILOS).map((e) => `${e.peso} 80px "${e.familia}"`))];
+  const familias = [...new Set(FIXOS.map((id) => ESTILOS[id]).map((e) => `${e.peso} 80px "${e.familia}"`))];
   await Promise.all(familias.map((f) => document.fonts.load(f)));
 }

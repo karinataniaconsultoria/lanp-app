@@ -2,18 +2,19 @@
 import { CanvasSink } from './vendor/mediabunny.min.js';
 
 const FPS = 10;
-const LIMITE = 90; // segundos analisados: em vídeo longo, o celular levaria tempo demais
+const LIMITE = 120; // segundos analisados: em vídeo longo, o celular levaria tempo demais
 const W = 90, H = 160;
-export const MINIATURAS = 12;
+export const MINIATURAS = innerWidth < 760 ? 12 : 32; // tira da linha do tempo
+export const MINI_W = 54, MINI_H = 96;
 
 /** aoQuadro(indice, canvas) para a tira; cancelado() interrompe. Devolve {sugestao, ruins, analisado} ou null. */
-export async function analisar(aberto, { aoQuadro, cancelado }) {
+export async function analisar(aberto, { aoQuadro, cancelado = () => false }) {
   const total = aberto.info.duracao;
   const ate = Math.min(total, LIMITE);
   const momentos = Array.from({ length: MINIATURAS }, (_, i) => ((i + 0.5) * total) / MINIATURAS);
   let proxima = 0;
 
-  const worker = new Worker(new URL('./analise-worker.js?v=202612281217', import.meta.url));
+  const worker = new Worker(new URL('./analise-worker.js?v=202612281314', import.meta.url));
   let feitos = 0, avisar, resolver, quebrar;
   const resultado = new Promise((ok, falha) => { resolver = ok; quebrar = falha; });
   resultado.catch(() => {});

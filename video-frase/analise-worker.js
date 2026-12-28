@@ -103,14 +103,18 @@ function sugerir(total) {
     if (!cam[i] && !mud[i]) continue;
     const a = i;
     while (i < n && (cam[i] || mud[i])) i++;
-    ruins.push({ inicio: a / FPS, fim: i / FPS });
+    const media = (m) => { let n1 = 0; for (let k = a; k < i; k++) n1 += m[k] ? 1 : 0; return n1; };
+    ruins.push({ inicio: a / FPS, fim: i / FPS, motivo: media(cam) >= media(mud) ? 'câmera mexendo' : 'algo passou na frente da câmera' });
   }
   const bloq = new Array(n).fill(false);
   const bloquear = (m, antes, depois) => m.forEach((v, i) => { if (v) for (let k = Math.max(0, i - antes); k <= Math.min(n - 1, i + depois); k++) bloq[k] = true; });
   bloquear(cam, FOLGA * FPS, FOLGA * FPS);
   bloquear(mud, FOLGA * FPS, FOLGA_DEPOIS_ENTRADA * FPS);
   for (let i = 0; i < n; i++) if (i < INICIO_LIVRE * FPS || i >= n - FIM_LIVRE * FPS) bloq[i] = true;
-  if (total < DURACAO_MIN) return { sugestao: { inicio: 0, duracao: total, limpo: true }, ruins };
+  if (total < DURACAO_MIN) {
+    const t = Math.round(total * 10) / 10;
+    return { sugestao: { inicio: 0, duracao: t, aviso: `O vídeo tem só ${String(t).replace('.', ',')} s: vai inteiro. Se quiser, escolha um trecho menor (a partir de 4 s).` }, ruins };
+  }
 
   const suaveAtiv = mediaMovel(atividade, 5);
   const nota = acumular(suaveAtiv.map((v, i) => v - 0.5 * camSuave[i])), ruim = acumular(bloq);
@@ -123,12 +127,12 @@ function sugerir(total) {
       const v = (nota[s + L] - nota[s]) / L;
       if (v > valor) { valor = v; melhor = s; }
     }
-    if (melhor >= 0) return { sugestao: { inicio: melhor / FPS, duracao: dur, limpo: true }, ruins };
+    if (melhor >= 0) return { sugestao: { inicio: melhor / FPS, duracao: dur, aviso: '' }, ruins };
   }
   const L = DURACAO_MIN * FPS;
   let melhor = 0, menos = Infinity;
   for (let s = 0; s + L <= lim; s++) { const v = ruim[s + L] - ruim[s]; if (v < menos) { menos = v; melhor = s; } }
-  return { sugestao: { inicio: melhor / FPS, duracao: DURACAO_MIN, limpo: false }, ruins };
+  return { sugestao: { inicio: melhor / FPS, duracao: DURACAO_MIN, aviso: 'Não achei 7 s seguidos sem a câmera mexer ou alguém passar na frente. Confira o trecho.' }, ruins };
 }
 
 onmessage = ({ data }) => {

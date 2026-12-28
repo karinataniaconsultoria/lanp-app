@@ -3,155 +3,210 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2A1240">
+<meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex">
-<meta name="description" content="Ponha uma frase no seu vídeo e salve no celular.">
 <meta name="apple-mobile-web-app-title" content="Vídeo Frase">
-<title>LabContent · Vídeo Frase</title>
+<title>Vídeo Frase</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<link rel="stylesheet" href="estilo.css?v=202612281217">
+<link rel="stylesheet" href="estilo.css?v=202612281314">
 </head>
 <body>
-<input type="file" id="arquivo" accept="video/*" tabindex="-1" aria-label="Escolher vídeo">
-
-<div id="inicio">
-  <header class="capa"><div class="dentro">
-    <div class="marca"><b>Lab</b>Content</div>
-    <h1>Vídeo Frase</h1>
-    <p>Escolha um vídeo, escreva a frase e salve pronto para postar. O vídeo não sai do seu aparelho.</p>
-    <button class="botao" id="novo" type="button">Escolher vídeo</button>
-  </div></header>
-  <main class="pagina">
-    <p class="aviso" id="avisoAparelho" hidden></p>
-    <section>
-      <h2 id="tituloLista" style="margin-bottom:12px">Seus vídeos</h2>
-      <ul class="lista" id="lista" hidden></ul>
-      <p class="vazio" id="vazio">Os vídeos que você começar aparecem aqui, guardados neste aparelho.</p>
-    </section>
-    <div class="aviso instalar" id="instalar" hidden>
-      <p id="instalarTexto"></p>
-      <button class="texto" id="instalarSim" type="button" hidden>Instalar</button>
-      <button class="texto" id="instalarNao" type="button">Agora não</button>
-    </div>
-    <button class="botao sec" data-avisar type="button">Problema ou ideia</button>
-    <nav class="rodape" aria-label="Ajuda e informações">
-      <a href="ajuda.html">Como usar</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a>
-    </nav>
-  </main>
-</div>
-
-<div id="editar" hidden>
-  <div class="barra-topo">
-    <button class="voltar" id="voltarEditar" type="button"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Início</button>
-    <button class="botao" id="gerar" type="button">Gerar vídeo</button>
-  </div>
-  <div class="palco">
-    <div class="previa">
-      <canvas id="quadro" width="540" height="960"></canvas>
-      <video id="video" playsinline muted preload="auto" hidden></video>
-      <canvas id="camada" width="540" height="960"></canvas>
-      <div class="lendo" id="lendo">Lendo o vídeo…</div>
-      <button id="tocar" type="button" aria-label="Ver o trecho"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path id="tocarIcone" d="M6 3.5v13l11-6.5z"/></svg></button>
-    </div>
-  </div>
-  <div class="abas" role="tablist" aria-label="O que editar">
-    <button role="tab" type="button" data-aba="frase" id="aba-frase" aria-controls="painel-frase">Frase</button>
-    <button role="tab" type="button" data-aba="trecho" id="aba-trecho" aria-controls="painel-trecho">Trecho</button>
-    <button role="tab" type="button" data-aba="estilo" id="aba-estilo" aria-controls="painel-estilo">Estilo</button>
-    <button role="tab" type="button" data-aba="som" id="aba-som" aria-controls="painel-som">Som</button>
-  </div>
-  <div class="painel" id="painel-frase" role="tabpanel" aria-labelledby="aba-frase">
-    <label class="leitor" for="frase">Frase do vídeo</label>
-    <textarea id="frase" maxlength="400" placeholder="Escreva a frase do vídeo"></textarea>
-    <div class="segmentos" id="posicoes" role="group" aria-label="Posição da frase">
-      <button type="button" data-v="em_cima">Em cima</button>
-      <button type="button" data-v="meio">Meio</button>
-      <button type="button" data-v="embaixo">Embaixo</button>
-    </div>
-  </div>
-  <div class="painel" id="painel-trecho" role="tabpanel" aria-labelledby="aba-trecho">
-    <div class="tira" id="tira" role="slider" tabindex="0" aria-label="Começo do trecho">
-      <canvas id="tiraImagem" width="720" height="107"></canvas>
-      <div class="janela" id="janela"></div>
-    </div>
-    <div class="linha">
-      <button class="passo" id="antes" type="button" aria-label="Voltar meio segundo"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
-      <div class="meio">
-        <div class="tempo" id="tempo"></div>
-        <p class="nota" id="notaTrecho" aria-live="polite"></p>
-        <button class="texto nota" id="usarSugestao" type="button" hidden>Usar trecho sugerido</button>
-      </div>
-      <button class="passo" id="depois" type="button" aria-label="Avançar meio segundo"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button>
-    </div>
-    <div class="chips" id="duracoes" role="group" aria-label="Duração do trecho"></div>
-  </div>
-  <div class="painel" id="painel-estilo" role="tabpanel" aria-labelledby="aba-estilo">
-    <div class="estilos" id="estilos"></div>
-  </div>
-  <div class="painel" id="painel-som" role="tabpanel" aria-labelledby="aba-som">
-    <div class="segmentos" id="sons" role="group" aria-label="Som do vídeo">
-      <button type="button" data-v="sem_som">Sem som</button>
-      <button type="button" data-v="original">Som do vídeo</button>
-    </div>
-    <p class="nota" id="notaSom"></p>
-  </div>
-  <div class="gerando" id="gerando" hidden>
-    <div class="n" id="porcento">0%</div>
-    <div class="trilho" id="trilho" role="progressbar" aria-label="Gerando o vídeo" aria-valuemin="0" aria-valuemax="100"><div id="barra"></div></div>
-    <p>Gerando o vídeo.<br>Deixe esta tela aberta até terminar.</p>
-    <button class="botao sec" id="cancelar" type="button">Cancelar</button>
-  </div>
-</div>
-
-<div id="pronto" hidden>
-  <div class="topo-claro"><button class="voltar" id="voltarPronto" type="button"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Início</button></div>
-  <main class="pagina">
-    <h1 tabindex="-1" id="tituloPronto">Vídeo pronto</h1>
-    <video id="videoPronto" controls playsinline loop></video>
+<header class="topo">
+  <div class="marca">
+    <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></div>
     <div>
-      <button class="botao" id="salvar" type="button"></button>
-      <button class="botao sec" id="salvar2" type="button"></button>
+      <h1>Vídeo Frase</h1>
+      <p>Suas ideias prontas para virar vídeo</p>
     </div>
-    <p class="nota" id="dicaSalvar"></p>
-    <div class="acoes">
-      <button class="texto" id="editarDeNovo" type="button">Editar de novo</button>
-      <button class="texto" id="outro" type="button">Fazer outro vídeo</button>
-      <button class="texto" data-avisar type="button">Problema ou ideia</button>
-    </div>
-  </main>
-</div>
+  </div>
+  <div class="acoes">
+    <button class="botao" id="abrir-nova">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nova ideia</button>
+    <button class="botao" id="abrir-estilos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>Estilos</button>
+    <button class="botao" id="abrir-config">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configurações</button>
+    <button class="botao principal" id="editar-massa" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg><span>Editar em massa</span></button>
+  </div>
+</header>
 
-<dialog id="dlgPergunta" aria-labelledby="perguntaTitulo">
-  <h2 id="perguntaTitulo"></h2>
-  <p id="perguntaTexto"></p>
-  <div>
-    <button class="botao" id="perguntaSim" type="button"></button>
-    <button class="botao sec" id="perguntaNao" type="button"></button>
+<main>
+  <div class="aviso-aparelho" id="aviso-aparelho" hidden></div>
+  <div class="barra">
+    <div class="abas" id="abas"></div>
+    <div class="lido" id="lido"></div>
+  </div>
+  <div id="erro"></div>
+  <div class="progresso-edicao" id="progresso-edicao" hidden></div>
+  <div class="cartao" id="conteudo"><div class="carregando">Carregando suas ideias…</div></div>
+  <div class="aviso-instalar" id="instalar" hidden>
+    <span id="instalar-texto"></span>
+    <button class="botao pequeno principal" id="instalar-sim" hidden>Instalar</button>
+    <button class="botao pequeno" id="instalar-nao">Agora não</button>
+  </div>
+  <p class="rodape-pagina">Seus vídeos, frases e escolhas ficam salvos só neste aparelho e neste navegador. Durante a edição, deixe esta página aberta.</p>
+  <nav class="links-rodape"><button class="link" id="abrir-aviso">Problema ou ideia</button>
+    <a href="ajuda.html">Como usar</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a></nav>
+</main>
+
+<dialog class="player" id="player">
+  <div class="player-tela"><video playsinline preload="auto"></video><img alt=""></div>
+  <div class="player-rodape">
+    <span id="player-info"></span>
+    <label><input type="checkbox" id="player-som"> Com som</label>
+    <button class="botao pequeno" id="fechar-player">Fechar</button>
   </div>
 </dialog>
 
-<dialog id="dlgAviso" aria-labelledby="avisoTitulo">
-  <h2 id="avisoTitulo">Problema ou ideia</h2>
-  <div class="segmentos" id="tipoAviso" role="group" aria-label="Tipo de aviso">
-    <button type="button" data-v="problema">Algo deu errado</button>
-    <button type="button" data-v="ideia">Tenho uma ideia</button>
+<dialog class="config janela-edicao" id="confirmar-edicao">
+  <div class="config-topo">
+    <h2>Editar em massa</h2>
+    <button class="botao pequeno" id="cancelar-edicao-topo">Fechar</button>
   </div>
-  <div>
-    <label class="leitor" for="textoAviso">Mensagem</label>
-    <textarea id="textoAviso" maxlength="1000" placeholder="Conte o que aconteceu ou o que você gostaria"></textarea>
+  <div class="config-corpo" style="gap:14px">
+    <p class="ajuda" style="margin:0">Confira os vídeos e desmarque o que não for editar agora. Os desmarcados continuam em "Para editar".</p>
+    <div class="atalhos-marcar">
+      <button class="link" id="marcar-todos">Marcar todos</button>
+      <button class="link" id="desmarcar-todos">Desmarcar todos</button>
+      <span class="contagem" id="contagem-edicao"></span>
+    </div>
+    <div class="lista-edicao" id="lista-edicao"></div>
   </div>
-  <p class="nota">Os dados do aparelho e do erro vão junto na mensagem. O vídeo e a frase não vão.</p>
-  <div>
-    <a class="botao" id="porWhats" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-    <a class="botao sec" id="porEmail">Enviar por e-mail</a>
-    <button class="botao sec" id="porCopia" type="button">Copiar mensagem</button>
-    <button class="botao sec" id="fecharAviso" type="button">Fechar</button>
+  <div class="config-rodape">
+    <button class="botao pequeno" id="cancelar-edicao">Cancelar</button>
+    <button class="botao principal" id="confirmar-edicao-botao">Editar</button>
   </div>
 </dialog>
-<div id="recado" role="status" hidden></div>
+
+<dialog class="lightbox" id="lightbox"><img alt="Imagem ampliada"><p class="legenda" hidden></p></dialog>
+
+<dialog class="config janela-estilos" id="estilos">
+  <div class="config-topo">
+    <h2>Estilos</h2>
+    <button class="botao pequeno" id="fechar-estilos">Fechar</button>
+  </div>
+  <div class="config-corpo">
+    <div class="novos-estilos" id="novos-estilos">
+      <strong>Cadastrar estilos novos</strong>
+      <p class="ajuda">Arraste aqui um ou mais prints de vídeos com a frase do jeito que você gosta, ou
+        <button class="botao pequeno" id="escolher-prints" type="button">escolha os prints</button>.
+        A IA reconhece a fonte, o tamanho, a cor, o contorno e a posição (não lê a frase), a fonte é baixada
+        sozinha do Google Fonts e o estilo entra na lista abaixo. Cada print custa cerca de 2 centavos de dólar (usa a chave da IA).</p>
+      <input type="file" id="arquivo-prints" accept="image/png,image/jpeg,image/webp" multiple hidden>
+      <ul id="andamento-prints"></ul>
+    </div>
+    <p class="ajuda" style="margin:0">Os 4 primeiros estilos já vêm prontos; os outros são dos prints que você cadastrou aqui. Clique na imagem para ampliar e ver a faixa segura do Reels. Dê o nome que quiser e marque o estilo que já vem escolhido nos vídeos.</p>
+    <div class="linha-form">
+      <input type="text" id="frase-teste" placeholder="Frase de teste" autocomplete="off">
+      <div class="teste-posicao" id="posicao-teste"></div>
+    </div>
+    <div class="galeria" id="galeria"><div class="carregando">Carregando os estilos…</div></div>
+  </div>
+  <div class="config-rodape">
+    <span id="resultado-estilos"></span>
+    <button class="botao pequeno principal" id="salvar-estilos">Salvar nomes e padrão</button>
+  </div>
+</dialog>
+
+<dialog class="config janela-nova" id="nova-ideia">
+  <div class="config-topo">
+    <h2>Nova ideia</h2>
+    <button class="botao pequeno" id="fechar-nova">Fechar</button>
+  </div>
+  <div class="config-corpo">
+    <div class="tipo-ideia" id="tipo-ideia">
+      <button type="button" class="opcao-tipo ativa" data-tipo="planilha"><strong>Frase + vídeo</strong><span>Você escreve a frase</span></button>
+      <button type="button" class="opcao-tipo" data-tipo="par"><strong>Print + vídeo</strong><span>A frase está num print</span></button>
+    </div>
+    <div class="campo-nova" data-para="planilha">
+      <label for="nova-frase">Frase que você teve de ideia</label>
+      <textarea id="nova-frase" placeholder="Escreva a frase…" spellcheck="true"></textarea>
+    </div>
+    <div class="campo-nova" data-para="par" hidden>
+      <label for="nova-nome">Nome curto do par</label>
+      <input type="text" id="nova-nome" placeholder="ex.: praia domingo" autocomplete="off">
+      <p class="ajuda" id="ajuda-nome" style="margin:0">Serve para você reconhecer o par na lista.</p>
+    </div>
+    <div class="campo-nova" data-para="par" hidden>
+      <label>Print</label>
+      <div class="escolher-arquivo"><button type="button" class="botao pequeno" id="escolher-imagem-nova">Escolher o print</button>
+        <img id="previa-imagem-nova" alt="" hidden><span id="nome-imagem-nova">nenhum print escolhido</span></div>
+      <input type="file" id="arquivo-imagem-nova" accept="image/*" hidden>
+    </div>
+    <div class="campo-nova">
+      <label>Vídeo</label>
+      <div class="escolher-arquivo"><button type="button" class="botao pequeno" id="escolher-video-nova">Escolher o vídeo</button>
+        <span id="nome-video-nova">nenhum vídeo escolhido</span></div>
+      <input type="file" id="arquivo-video-nova" accept="video/*" hidden>
+    </div>
+    <div class="andamento-nova" id="andamento-nova" hidden><div class="barra-progresso"><i></i></div><span></span></div>
+  </div>
+  <div class="config-rodape">
+    <span class="resultado" id="resultado-nova" style="margin:0"></span>
+    <button class="botao pequeno principal" id="enviar-nova">Adicionar ideia</button>
+  </div>
+</dialog>
+
+<dialog class="config" id="config">
+  <div class="config-topo">
+    <h2>Configurações</h2>
+    <button class="botao pequeno" id="fechar-config">Fechar</button>
+  </div>
+  <div class="config-corpo">
+    <section>
+      <h3>Chave da IA (Claude)</h3>
+      <div class="status-chave" id="status-chave">Carregando…</div>
+      <div class="linha-form">
+        <input type="password" id="nova-chave" placeholder="Colar a chave — sk-ant-…" autocomplete="off">
+        <button class="botao pequeno" id="salvar-chave">Salvar chave</button>
+        <button class="botao pequeno" id="remover-chave" hidden>Remover chave</button>
+        <button class="botao pequeno" id="testar-chave">Testar chave</button>
+      </div>
+      <div class="resultado" id="resultado-chave"></div>
+    </section>
+    <section>
+      <h3>Aprovação</h3>
+      <label class="linha-check"><input type="checkbox" id="aprovacao"> Conferir cada vídeo antes de ir para a aba Prontas</label>
+      <p class="ajuda" id="ajuda-aprovacao"></p>
+    </section>
+    <section>
+      <h3>Regras das sugestões de frase</h3>
+      <p class="ajuda">A IA segue estas regras ao sugerir a frase. Valem para as próximas sugestões; para trocar a de um vídeo, use "Gerar outra".</p>
+      <textarea id="regras" spellcheck="true"></textarea>
+      <div class="linha-form">
+        <button class="botao pequeno principal" id="salvar-regras">Salvar regras</button>
+        <button class="botao pequeno" id="regras-padrao">Voltar ao padrão</button>
+      </div>
+      <div class="resultado" id="resultado-regras"></div>
+    </section>
+  </div>
+  <div class="config-rodape">
+    <span id="info-modelo"></span>
+    <span>Cerca de US$ 0,01 a 0,02 por vídeo</span>
+  </div>
+</dialog>
+
+<dialog class="config janela-aviso" id="aviso">
+  <div class="config-topo"><h2>Problema ou ideia</h2><button class="botao pequeno" id="fechar-aviso">Fechar</button></div>
+  <div class="config-corpo">
+    <div class="tipo-ideia" id="tipo-aviso">
+      <button type="button" class="opcao-tipo ativa" data-tipo="problema"><strong>Algo deu errado</strong></button>
+      <button type="button" class="opcao-tipo" data-tipo="ideia"><strong>Tenho uma ideia</strong></button>
+    </div>
+    <div class="campo-nova"><label for="texto-aviso">Mensagem</label>
+      <textarea id="texto-aviso" maxlength="1000" placeholder="Conte o que aconteceu ou o que você gostaria"></textarea></div>
+    <p class="ajuda" style="margin:0">Os dados do aparelho e do erro vão junto na mensagem. Os vídeos e as frases não vão.</p>
+  </div>
+  <div class="config-rodape"><span class="resultado" id="resultado-aviso" style="margin:0"></span>
+    <span class="acoes" style="margin:0"><a class="botao principal" id="aviso-whats" target="_blank" rel="noopener" hidden>WhatsApp</a>
+    <a class="botao" id="aviso-email" hidden>E-mail</a><button class="botao" id="aviso-copiar">Copiar mensagem</button></span></div>
+</dialog>
+<input type="file" id="arquivo-video-trocar" accept="video/*" hidden>
 <noscript>Ative o JavaScript do navegador para usar o Vídeo Frase.</noscript>
-<script type="module" src="app.js?v=202612281217"></script>
+<script type="module" src="pagina.js?v=202612281314"></script>
 </body>
 </html>
