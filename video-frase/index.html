@@ -11,15 +11,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<link rel="stylesheet" href="estilo.css?v=202612281405">
-<link rel="modulepreload" href="servidor.js?v=202612281405">
-<link rel="modulepreload" href="editor.js?v=202612281405">
-<link rel="modulepreload" href="analise.js?v=202612281405">
-<link rel="modulepreload" href="frase.js?v=202612281405">
-<link rel="modulepreload" href="banco.js?v=202612281405">
-<link rel="modulepreload" href="ia.js?v=202612281405">
-<link rel="modulepreload" href="estilos-novos.js?v=202612281405">
-<link rel="modulepreload" href="config.js?v=202612281405">
+<link rel="stylesheet" href="estilo.css?v=202612281409">
+<link rel="modulepreload" href="servidor.js?v=202612281409">
+<link rel="modulepreload" href="editor.js?v=202612281409">
+<link rel="modulepreload" href="analise.js?v=202612281409">
+<link rel="modulepreload" href="frase.js?v=202612281409">
+<link rel="modulepreload" href="banco.js?v=202612281409">
+<link rel="modulepreload" href="ia.js?v=202612281409">
+<link rel="modulepreload" href="estilos-novos.js?v=202612281409">
+<link rel="modulepreload" href="config.js?v=202612281409">
+<link rel="modulepreload" href="perguntas.js?v=202612281409">
 </head>
 <body data-tela="inicio">
 <header class="topo">
@@ -194,9 +195,11 @@
     <section>
       <h3>Regras das sugestões de frase</h3>
       <p class="ajuda">A IA segue estas regras ao sugerir a frase. Valem para as próximas sugestões; para trocar a de um vídeo, use "Gerar outra".</p>
-      <textarea id="regras" spellcheck="true"></textarea>
+      <button class="botao principal" id="abrir-perguntas">Responder perguntas e preencher</button>
+      <p class="ajuda">São 10 perguntas rápidas sobre o seu conteúdo. As respostas preenchem o campo abaixo, e você pode ajustar o texto depois.</p>
+      <textarea id="regras" spellcheck="true" aria-label="Regras das sugestões de frase"></textarea>
       <div class="linha-form">
-        <button class="botao pequeno principal" id="salvar-regras">Salvar regras</button>
+        <button class="botao pequeno" id="salvar-regras">Salvar regras</button>
         <button class="botao pequeno" id="regras-padrao">Voltar ao padrão</button>
       </div>
       <div class="resultado" id="resultado-regras"></div>
@@ -208,6 +211,12 @@
   </div>
 </dialog>
 
+<dialog class="config janela-nova" id="perguntas">
+  <div class="config-topo"><h2>Sobre o seu conteúdo</h2><button class="botao pequeno" id="fechar-perguntas">Fechar</button></div>
+  <div class="config-corpo" id="lista-perguntas"></div>
+  <div class="config-rodape"><span class="resultado" id="resultado-perguntas" style="margin:0" role="status"></span>
+    <button class="botao principal" id="preencher-regras">Preencher as regras</button></div>
+</dialog>
 <dialog class="config janela-aviso" id="aviso">
   <div class="config-topo"><h2>Problema ou ideia</h2><button class="botao pequeno" id="fechar-aviso">Fechar</button></div>
   <div class="config-corpo">
@@ -225,6 +234,6 @@
 </dialog>
 <input type="file" id="arquivo-video-trocar" accept="video/*" hidden>
 <noscript>Ative o JavaScript do navegador para usar o Vídeo Frase.</noscript>
-<script type="module" src="pagina.js?v=202612281405"></script>
+<script type="module" src="pagina.js?v=202612281409"></script>
 </body>
 </html>

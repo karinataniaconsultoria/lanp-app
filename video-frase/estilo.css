@@ -512,3 +512,17 @@ body[data-tela=inicio] main { max-width: 860px; padding-top: 32px; }
   .entrada { min-height: 96px; padding: 16px 20px; }
   .barra #editar-massa { width: 100%; justify-content: center; margin: 0; height: 46px; }
 }
+
+/* ---------- perguntas que preenchem as regras ---------- */
+#abrir-perguntas { margin: 4px 0 8px; height: 44px; }
+.pergunta { border: 0; margin: 0; padding: 0; min-width: 0; }
+.pergunta > label, .pergunta legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; color: var(--texto); text-transform: none; letter-spacing: 0; }
+.pergunta small { font-size: 13px; font-weight: 400; color: var(--suave); }
+.pergunta input[type=text] { min-height: 44px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.chips span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--borda); border-radius: 99px; background: var(--superficie-2); font-size: 14px; }
+.chips input:checked + span { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque) inset; font-weight: 600; }
+.chips input:focus-visible + span { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.chips input:disabled + span { opacity: .45; }

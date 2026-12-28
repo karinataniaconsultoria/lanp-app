@@ -1,7 +1,8 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281405";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281405";
-import { VERSAO, CONTATO } from "./config.js?v=202612281405";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281409";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281409";
+import { VERSAO, CONTATO } from "./config.js?v=202612281409";
+import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281409";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
@@ -711,6 +712,74 @@ document.getElementById("salvar-regras").addEventListener("click", async () => {
 document.getElementById("regras-padrao").addEventListener("click", () => {
   if (configAtual) document.getElementById("regras").value = configAtual.regras_padrao;
   resultado("resultado-regras", "Regras padrão carregadas. Clique em \"Salvar regras\" para valer.");
+});
+
+// ---------- perguntas que preenchem as regras ----------
+const janelaPerguntas = document.getElementById("perguntas");
+
+function campoPergunta(p, n, valor) {
+  const titulo = `${n + 1}. ${p.titulo}`, id = `pergunta-${p.id}`;
+  if (!p.opcoes) {
+    const campo = p.tipo === "longo" ? h("textarea", { id, maxlength: "500", placeholder: p.exemplo })
+      : h("input", { id, type: "text", maxlength: "200", placeholder: p.exemplo, autocomplete: "off" });
+    campo.value = valor || "";
+    return h("div", { class: "campo-nova pergunta" }, h("label", { for: id }, titulo, p.obrigatoria ? null : h("small", {}, " (opcional)")), campo);
+  }
+  const marcados = [].concat(valor ?? p.padrao ?? []);
+  const caixas = p.opcoes.map(([v, nome]) => {
+    const c = h("input", { type: p.tipo === "uma" ? "radio" : "checkbox", name: id, value: v });
+    c.checked = marcados.includes(v);
+    return h("label", {}, c, h("span", {}, nome));
+  });
+  const grupo = h("fieldset", { class: "campo-nova pergunta", id }, h("legend", {}, titulo,
+    p.max ? h("small", {}, ` (até ${p.max})`) : null), p.ajuda ? h("p", { class: "ajuda" }, p.ajuda) : null, h("div", { class: "chips" }, caixas));
+  if (p.max) {
+    const limitar = () => {   // chegou ao máximo: as outras apagam até desmarcar uma
+      const todas = [...grupo.querySelectorAll("input")], cheio = todas.filter(c => c.checked).length >= p.max;
+      todas.forEach(c => { c.disabled = cheio && !c.checked; });
+    };
+    grupo.addEventListener("change", limitar); limitar();
+  }
+  return grupo;
+}
+
+function respostasPerguntas() {
+  return Object.fromEntries(PERGUNTAS.map(p => {
+    const el = document.getElementById(`pergunta-${p.id}`);
+    if (!p.opcoes) return [p.id, el.value.trim()];
+    const v = [...el.querySelectorAll("input:checked")].map(c => c.value);
+    return [p.id, p.tipo === "uma" ? v[0] : v];
+  }));
+}
+
+document.getElementById("abrir-perguntas").addEventListener("click", () => {
+  if (!configAtual) return;
+  resultado("resultado-perguntas", "");
+  document.getElementById("lista-perguntas").replaceChildren(...PERGUNTAS.map((p, n) => campoPergunta(p, n, configAtual.perguntas[p.id])));
+  janelaPerguntas.showModal();
+  document.getElementById("lista-perguntas").scrollTop = 0;
+});
+document.getElementById("lista-perguntas").addEventListener("input", () => resultado("resultado-perguntas", ""));
+// fechar sem preencher guarda as respostas, para continuar depois
+janelaPerguntas.addEventListener("close", async () => { configAtual = await salvarConfig({ perguntas: respostasPerguntas() }); });
+document.getElementById("fechar-perguntas").addEventListener("click", () => janelaPerguntas.close());
+document.getElementById("preencher-regras").addEventListener("click", async () => {
+  const respostas = respostasPerguntas(), vazia = falta(respostas);
+  if (vazia) {
+    resultado("resultado-perguntas", `Responda: ${vazia.titulo}`, false);
+    document.getElementById(`pergunta-${vazia.id}`).focus();
+    return;
+  }
+  const campo = document.getElementById("regras"), atual = campo.value.trim();
+  const mexido = atual && atual !== configAtual.regras_padrao.trim() && atual !== configAtual.regras_geradas;
+  if (mexido && !confirm("O campo de regras tem um texto escrito por você. Trocar pelo texto das respostas?")) return;
+  const regras = montarRegras(respostas);
+  configAtual = await salvarConfig({ perguntas: respostas, regras, regras_geradas: regras });
+  campo.value = regras;
+  janelaPerguntas.close();
+  resultado("resultado-regras", "Regras preenchidas e salvas. Valem para as próximas sugestões.", true);
+  campo.scrollTop = 0;
+  campo.scrollIntoView({ block: "center" });
 });
 
 function celulaSituacao(i) {

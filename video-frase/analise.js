@@ -14,7 +14,7 @@ export async function analisar(aberto, { aoQuadro, cancelado = () => false }) {
   const momentos = Array.from({ length: MINIATURAS }, (_, i) => ((i + 0.5) * total) / MINIATURAS);
   let proxima = 0;
 
-  const worker = new Worker(new URL('./analise-worker.js?v=202612281405', import.meta.url));
+  const worker = new Worker(new URL('./analise-worker.js?v=202612281409', import.meta.url));
   let feitos = 0, avisar, resolver, quebrar;
   const resultado = new Promise((ok, falha) => { resolver = ok; quebrar = falha; });
   resultado.catch(() => {});
