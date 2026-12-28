@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2A1240">
+<meta name="robots" content="noindex">
+<meta name="description" content="Ponha uma frase no seu vídeo e salve no celular.">
+<meta name="apple-mobile-web-app-title" content="Vídeo Frase">
+<title>LabContent · Vídeo Frase</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="stylesheet" href="estilo.css?v=202612281217">
+</head>
+<body>
+<input type="file" id="arquivo" accept="video/*" tabindex="-1" aria-label="Escolher vídeo">
+
+<div id="inicio">
+  <header class="capa"><div class="dentro">
+    <div class="marca"><b>Lab</b>Content</div>
+    <h1>Vídeo Frase</h1>
+    <p>Escolha um vídeo, escreva a frase e salve pronto para postar. O vídeo não sai do seu aparelho.</p>
+    <button class="botao" id="novo" type="button">Escolher vídeo</button>
+  </div></header>
+  <main class="pagina">
+    <p class="aviso" id="avisoAparelho" hidden></p>
+    <section>
+      <h2 id="tituloLista" style="margin-bottom:12px">Seus vídeos</h2>
+      <ul class="lista" id="lista" hidden></ul>
+      <p class="vazio" id="vazio">Os vídeos que você começar aparecem aqui, guardados neste aparelho.</p>
+    </section>
+    <div class="aviso instalar" id="instalar" hidden>
+      <p id="instalarTexto"></p>
+      <button class="texto" id="instalarSim" type="button" hidden>Instalar</button>
+      <button class="texto" id="instalarNao" type="button">Agora não</button>
+    </div>
+    <button class="botao sec" data-avisar type="button">Problema ou ideia</button>
+    <nav class="rodape" aria-label="Ajuda e informações">
+      <a href="ajuda.html">Como usar</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a>
+    </nav>
+  </main>
+</div>
+
+<div id="editar" hidden>
+  <div class="barra-topo">
+    <button class="voltar" id="voltarEditar" type="button"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Início</button>
+    <button class="botao" id="gerar" type="button">Gerar vídeo</button>
+  </div>
+  <div class="palco">
+    <div class="previa">
+      <canvas id="quadro" width="540" height="960"></canvas>
+      <video id="video" playsinline muted preload="auto" hidden></video>
+      <canvas id="camada" width="540" height="960"></canvas>
+      <div class="lendo" id="lendo">Lendo o vídeo…</div>
+      <button id="tocar" type="button" aria-label="Ver o trecho"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path id="tocarIcone" d="M6 3.5v13l11-6.5z"/></svg></button>
+    </div>
+  </div>
+  <div class="abas" role="tablist" aria-label="O que editar">
+    <button role="tab" type="button" data-aba="frase" id="aba-frase" aria-controls="painel-frase">Frase</button>
+    <button role="tab" type="button" data-aba="trecho" id="aba-trecho" aria-controls="painel-trecho">Trecho</button>
+    <button role="tab" type="button" data-aba="estilo" id="aba-estilo" aria-controls="painel-estilo">Estilo</button>
+    <button role="tab" type="button" data-aba="som" id="aba-som" aria-controls="painel-som">Som</button>
+  </div>
+  <div class="painel" id="painel-frase" role="tabpanel" aria-labelledby="aba-frase">
+    <label class="leitor" for="frase">Frase do vídeo</label>
+    <textarea id="frase" maxlength="400" placeholder="Escreva a frase do vídeo"></textarea>
+    <div class="segmentos" id="posicoes" role="group" aria-label="Posição da frase">
+      <button type="button" data-v="em_cima">Em cima</button>
+      <button type="button" data-v="meio">Meio</button>
+      <button type="button" data-v="embaixo">Embaixo</button>
+    </div>
+  </div>
+  <div class="painel" id="painel-trecho" role="tabpanel" aria-labelledby="aba-trecho">
+    <div class="tira" id="tira" role="slider" tabindex="0" aria-label="Começo do trecho">
+      <canvas id="tiraImagem" width="720" height="107"></canvas>
+      <div class="janela" id="janela"></div>
+    </div>
+    <div class="linha">
+      <button class="passo" id="antes" type="button" aria-label="Voltar meio segundo"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
+      <div class="meio">
+        <div class="tempo" id="tempo"></div>
+        <p class="nota" id="notaTrecho" aria-live="polite"></p>
+        <button class="texto nota" id="usarSugestao" type="button" hidden>Usar trecho sugerido</button>
+      </div>
+      <button class="passo" id="depois" type="button" aria-label="Avançar meio segundo"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button>
+    </div>
+    <div class="chips" id="duracoes" role="group" aria-label="Duração do trecho"></div>
+  </div>
+  <div class="painel" id="painel-estilo" role="tabpanel" aria-labelledby="aba-estilo">
+    <div class="estilos" id="estilos"></div>
+  </div>
+  <div class="painel" id="painel-som" role="tabpanel" aria-labelledby="aba-som">
+    <div class="segmentos" id="sons" role="group" aria-label="Som do vídeo">
+      <button type="button" data-v="sem_som">Sem som</button>
+      <button type="button" data-v="original">Som do vídeo</button>
+    </div>
+    <p class="nota" id="notaSom"></p>
+  </div>
+  <div class="gerando" id="gerando" hidden>
+    <div class="n" id="porcento">0%</div>
+    <div class="trilho" id="trilho" role="progressbar" aria-label="Gerando o vídeo" aria-valuemin="0" aria-valuemax="100"><div id="barra"></div></div>
+    <p>Gerando o vídeo.<br>Deixe esta tela aberta até terminar.</p>
+    <button class="botao sec" id="cancelar" type="button">Cancelar</button>
+  </div>
+</div>
+
+<div id="pronto" hidden>
+  <div class="topo-claro"><button class="voltar" id="voltarPronto" type="button"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Início</button></div>
+  <main class="pagina">
+    <h1 tabindex="-1" id="tituloPronto">Vídeo pronto</h1>
+    <video id="videoPronto" controls playsinline loop></video>
+    <div>
+      <button class="botao" id="salvar" type="button"></button>
+      <button class="botao sec" id="salvar2" type="button"></button>
+    </div>
+    <p class="nota" id="dicaSalvar"></p>
+    <div class="acoes">
+      <button class="texto" id="editarDeNovo" type="button">Editar de novo</button>
+      <button class="texto" id="outro" type="button">Fazer outro vídeo</button>
+      <button class="texto" data-avisar type="button">Problema ou ideia</button>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlgPergunta" aria-labelledby="perguntaTitulo">
+  <h2 id="perguntaTitulo"></h2>
+  <p id="perguntaTexto"></p>
+  <div>
+    <button class="botao" id="perguntaSim" type="button"></button>
+    <button class="botao sec" id="perguntaNao" type="button"></button>
+  </div>
+</dialog>
+
+<dialog id="dlgAviso" aria-labelledby="avisoTitulo">
+  <h2 id="avisoTitulo">Problema ou ideia</h2>
+  <div class="segmentos" id="tipoAviso" role="group" aria-label="Tipo de aviso">
+    <button type="button" data-v="problema">Algo deu errado</button>
+    <button type="button" data-v="ideia">Tenho uma ideia</button>
+  </div>
+  <div>
+    <label class="leitor" for="textoAviso">Mensagem</label>
+    <textarea id="textoAviso" maxlength="1000" placeholder="Conte o que aconteceu ou o que você gostaria"></textarea>
+  </div>
+  <p class="nota">Os dados do aparelho e do erro vão junto na mensagem. O vídeo e a frase não vão.</p>
+  <div>
+    <a class="botao" id="porWhats" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+    <a class="botao sec" id="porEmail">Enviar por e-mail</a>
+    <button class="botao sec" id="porCopia" type="button">Copiar mensagem</button>
+    <button class="botao sec" id="fecharAviso" type="button">Fechar</button>
+  </div>
+</dialog>
+<div id="recado" role="status" hidden></div>
+<noscript>Ative o JavaScript do navegador para usar o Vídeo Frase.</noscript>
+<script type="module" src="app.js?v=202612281217"></script>
+</body>
+</html>
