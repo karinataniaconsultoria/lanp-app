@@ -1,11 +1,11 @@
 // O "servidor" da aplicação, dentro do navegador: responde às mesmas rotas /api do programa do PC
 // (vfa/servidor.py), com os vídeos e as escolhas guardados neste aparelho.
-import * as banco from './banco.js?v=202612281409';
-import * as ia from './ia.js?v=202612281409';
-import { abrir, quadro as lerQuadro, editar } from './editor.js?v=202612281409';
-import { analisar, MINIATURAS, MINI_W, MINI_H } from './analise.js?v=202612281409';
-import { ESTILOS, FIXOS, POSICOES, desenharCamada, desenharGuia, carregarFontes } from './frase.js?v=202612281409';
-import { baixarFonte, cadastrar, carregarNovos } from './estilos-novos.js?v=202612281409';
+import * as banco from './banco.js?v=202612281712';
+import * as ia from './ia.js?v=202612281712';
+import { abrir, quadro as lerQuadro, editar } from './editor.js?v=202612281712';
+import { analisar, MINIATURAS, MINI_W, MINI_H } from './analise.js?v=202612281712';
+import { ESTILOS, FIXOS, POSICOES, desenharCamada, desenharGuia, carregarFontes } from './frase.js?v=202612281712';
+import { baixarFonte, cadastrar, carregarNovos } from './estilos-novos.js?v=202612281712';
 
 const AUDIOS = { sem_som: 'Sem som', original: 'Som original' };
 const DIAS_EXCLUIDAS = 30;
@@ -377,7 +377,7 @@ async function novaIdeia(f) {
 // ---------- IA ----------
 const configJson = () => ({
   chave: { origem: config.chave_ia ? 'aplicacao' : 'nenhuma', mascara: config.chave_ia ? `${config.chave_ia.slice(0, 7)}…${config.chave_ia.slice(-4)}` : '' },
-  regras: config.regras || ia.REGRAS_PADRAO, regras_padrao: ia.REGRAS_PADRAO, perguntas: config.perguntas || {}, regras_geradas: config.regras_geradas || '', modelo: ia.MODELO, aprovacao: config.aprovacao !== false,
+  regras: config.regras || '', perguntas: config.perguntas || {}, regras_geradas: config.regras_geradas || '', modelo: ia.MODELO, aprovacao: config.aprovacao !== false,
 });
 const comoErro = (e) => { log(`IA: ${e.message}`); throw e instanceof ia.ErroIA ? new Erro(e.message, 502) : e; };
 
@@ -551,6 +551,9 @@ const ROTAS = {
     await guardar(i);
     return ideiaJson(i);
   },
+  'POST /api/ia/ler-imagem': async (c) => ({   // frase de uma imagem qualquer, para as perguntas das regras
+    frase: await ia.lerFrase(config.chave_ia, c.get('imagem'), 'uma imagem com uma frase escrita (post, print ou foto)').catch(comoErro),
+  }),
   'POST /api/ia/ler': async (c) => {
     const i = achar(c.chave);
     const frase = await ia.lerFrase(config.chave_ia, await arquivoDe(i.imagem.id)).catch(comoErro);

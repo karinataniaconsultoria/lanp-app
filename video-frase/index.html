@@ -11,16 +11,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<link rel="stylesheet" href="estilo.css?v=202612281409">
-<link rel="modulepreload" href="servidor.js?v=202612281409">
-<link rel="modulepreload" href="editor.js?v=202612281409">
-<link rel="modulepreload" href="analise.js?v=202612281409">
-<link rel="modulepreload" href="frase.js?v=202612281409">
-<link rel="modulepreload" href="banco.js?v=202612281409">
-<link rel="modulepreload" href="ia.js?v=202612281409">
-<link rel="modulepreload" href="estilos-novos.js?v=202612281409">
-<link rel="modulepreload" href="config.js?v=202612281409">
-<link rel="modulepreload" href="perguntas.js?v=202612281409">
+<link rel="stylesheet" href="estilo.css?v=202612281712">
+<link rel="modulepreload" href="servidor.js?v=202612281712">
+<link rel="modulepreload" href="editor.js?v=202612281712">
+<link rel="modulepreload" href="analise.js?v=202612281712">
+<link rel="modulepreload" href="frase.js?v=202612281712">
+<link rel="modulepreload" href="banco.js?v=202612281712">
+<link rel="modulepreload" href="ia.js?v=202612281712">
+<link rel="modulepreload" href="estilos-novos.js?v=202612281712">
+<link rel="modulepreload" href="config.js?v=202612281712">
+<link rel="modulepreload" href="perguntas.js?v=202612281712">
 </head>
 <body data-tela="inicio">
 <header class="topo">
@@ -196,11 +196,19 @@
       <h3>Regras das sugestões de frase</h3>
       <p class="ajuda">A IA segue estas regras ao sugerir a frase. Valem para as próximas sugestões; para trocar a de um vídeo, use "Gerar outra".</p>
       <button class="botao principal" id="abrir-perguntas">Responder perguntas e preencher</button>
-      <p class="ajuda">São 10 perguntas rápidas sobre o seu conteúdo. As respostas preenchem o campo abaixo, e você pode ajustar o texto depois.</p>
-      <textarea id="regras" spellcheck="true" aria-label="Regras das sugestões de frase"></textarea>
+      <p class="ajuda">São 9 perguntas rápidas sobre o seu conteúdo. As respostas preenchem o campo abaixo, e você pode ajustar o texto depois.</p>
+      <textarea id="regras" spellcheck="true" aria-label="Regras das sugestões de frase" placeholder="Ainda vazio. Toque no botão acima e responda às perguntas: este campo é preenchido sozinho.
+
+Se preferir escrever, conte:
+• sobre o que são os seus vídeos
+• quem você quer alcançar e o que essa pessoa vive
+• o que a frase deve provocar
+• como você costuma falar
+• o que nunca deve aparecer
+• frases de que você gosta"></textarea>
       <div class="linha-form">
         <button class="botao pequeno" id="salvar-regras">Salvar regras</button>
-        <button class="botao pequeno" id="regras-padrao">Voltar ao padrão</button>
+        <button class="botao pequeno" id="limpar-regras">Limpar</button>
       </div>
       <div class="resultado" id="resultado-regras"></div>
     </section>
@@ -234,6 +242,6 @@
 </dialog>
 <input type="file" id="arquivo-video-trocar" accept="video/*" hidden>
 <noscript>Ative o JavaScript do navegador para usar o Vídeo Frase.</noscript>
-<script type="module" src="pagina.js?v=202612281409"></script>
+<script type="module" src="pagina.js?v=202612281712"></script>
 </body>
 </html>

@@ -20,17 +20,12 @@ export const PERGUNTAS = [
     ['provocador', 'Provocador', 'provocador, que faz pensar'],
     ['especialista', 'De especialista', 'seguro, de quem entende do assunto, com palavras simples'],
   ] },
-  { id: 'tamanho', tipo: 'uma', padrao: 'media', titulo: 'Qual o tamanho da frase?', opcoes: [
-    ['curta', 'Bem curta', 'no máximo 50 caracteres'],
-    ['media', 'Média', 'no máximo 90 caracteres'],
-    ['longa', 'Mais longa', 'no máximo 140 caracteres'],
-  ] },
   { id: 'pode', tipo: 'varias', titulo: 'O que pode aparecer?', ajuda: 'O que você não marcar fica de fora.', opcoes: [
     ['emoji', 'Emoji'], ['girias', 'Gírias'], ['pergunta', 'Perguntas'],
   ] },
   { id: 'jeito', tipo: 'texto', titulo: 'Tem palavras ou expressões que são a sua cara?', exemplo: 'Ex.: "bora", "minha gente", "sem frescura"' },
   { id: 'evitar', tipo: 'texto', titulo: 'O que nunca deve aparecer?', exemplo: 'Ex.: promessas de dinheiro fácil, a palavra "guerreira"' },
-  { id: 'exemplos', tipo: 'longo', titulo: 'Cole 1 a 3 frases que você gostaria de ter escrito', exemplo: 'Uma por linha' },
+  { id: 'exemplos', tipo: 'longo', limite: 1200, imagens: true, titulo: 'Quais frases você já salvou ou já escreveu?', exemplo: 'Cole aqui, uma por linha' },
 ];
 
 const limpo = (t) => (t || '').replace(/\s+/g, ' ').trim().replace(/[.;,\s]+$/, '');
@@ -44,7 +39,7 @@ export function montarRegras(r) {
   const op = Object.fromEntries(PERGUNTAS.filter((p) => p.opcoes).map((p) => [p.id,
     p.opcoes.filter(([id]) => [].concat(r[p.id] ?? p.padrao ?? []).includes(id)).map(([, nome, regra]) => regra || nome)]));
   const pode = [].concat(r.pode || []);
-  const exemplos = (r.exemplos || '').split('\n').map(limpo).filter(Boolean).slice(0, 5);
+  const exemplos = (r.exemplos || '').split('\n').map(limpo).filter(Boolean).slice(0, 8);
   const proibido = ['hashtags', 'aspas', 'ponto final', !pode.includes('emoji') && 'emoji', !pode.includes('girias') && 'gírias'].filter(Boolean);
   return [
     `Assunto dos vídeos: ${limpo(r.assunto)}.`,
@@ -52,7 +47,7 @@ export function montarRegras(r) {
     limpo(r.dores) && `O que esse público vive, sente ou deseja: ${limpo(r.dores)}.`,
     `Objetivo: a frase deve provocar ${juntar(op.objetivo.length ? op.objetivo : ['identificação imediata ("isso sou eu")'])}.`,
     `Tom: ${juntar(op.tom.length ? op.tom : ['leve e próximo, como numa conversa entre amigos'])}. Nada de tom de propaganda.`,
-    `Tamanho: ${op.tamanho[0]}. A frase precisa ser lida em poucos segundos na tela.`,
+    'Tamanho: no máximo 90 caracteres. A frase precisa ser lida em poucos segundos na tela.',
     limpo(r.jeito) && `Palavras e expressões do jeito de falar de quem publica (use só quando couber, sem forçar): ${limpo(r.jeito)}.`,
     exemplos.length && `Frases de referência (siga o estilo, sem copiar): ${exemplos.map((e) => `«${e}»`).join(' ')}`,
     `Não use ${juntar(proibido, 'nem')}.${pode.includes('emoji') ? ' No máximo 1 emoji.' : ''}`,

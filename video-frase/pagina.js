@@ -1,8 +1,8 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281409";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281409";
-import { VERSAO, CONTATO } from "./config.js?v=202612281409";
-import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281409";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281712";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281712";
+import { VERSAO, CONTATO } from "./config.js?v=202612281712";
+import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281712";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
@@ -678,7 +678,7 @@ async function salvarConfig(corpo) {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo),
   });
   if (!r.ok) throw new Error();
-  return r.json();
+  return configAtual = await r.json();
 }
 
 document.getElementById("abrir-config").addEventListener("click", abrirConfig);
@@ -707,11 +707,11 @@ document.getElementById("testar-chave").addEventListener("click", async () => {
 document.getElementById("salvar-regras").addEventListener("click", async () => {
   const r = await salvarConfig({ regras: document.getElementById("regras").value });
   document.getElementById("regras").value = r.regras;
-  resultado("resultado-regras", "Regras salvas. Valem para as próximas sugestões.", true);
+  resultado("resultado-regras", r.regras ? "Regras salvas. Valem para as próximas sugestões." : "Salvo sem regras. A IA vai usar regras gerais até você preencher.", true);
 });
-document.getElementById("regras-padrao").addEventListener("click", () => {
-  if (configAtual) document.getElementById("regras").value = configAtual.regras_padrao;
-  resultado("resultado-regras", "Regras padrão carregadas. Clique em \"Salvar regras\" para valer.");
+document.getElementById("limpar-regras").addEventListener("click", () => {
+  document.getElementById("regras").value = "";
+  resultado("resultado-regras", "Campo limpo. Toque em \"Salvar regras\" para valer.");
 });
 
 // ---------- perguntas que preenchem as regras ----------
@@ -720,10 +720,10 @@ const janelaPerguntas = document.getElementById("perguntas");
 function campoPergunta(p, n, valor) {
   const titulo = `${n + 1}. ${p.titulo}`, id = `pergunta-${p.id}`;
   if (!p.opcoes) {
-    const campo = p.tipo === "longo" ? h("textarea", { id, maxlength: "500", placeholder: p.exemplo })
+    const campo = p.tipo === "longo" ? h("textarea", { id, maxlength: String(p.limite || 500), placeholder: p.exemplo })
       : h("input", { id, type: "text", maxlength: "200", placeholder: p.exemplo, autocomplete: "off" });
     campo.value = valor || "";
-    return h("div", { class: "campo-nova pergunta" }, h("label", { for: id }, titulo, p.obrigatoria ? null : h("small", {}, " (opcional)")), campo);
+    return h("div", { class: "campo-nova pergunta" }, h("label", { for: id }, titulo, p.obrigatoria ? null : h("small", {}, " (opcional)")), campo, p.imagens ? enviarImagens(id) : null);
   }
   const marcados = [].concat(valor ?? p.padrao ?? []);
   const caixas = p.opcoes.map(([v, nome]) => {
@@ -741,6 +741,38 @@ function campoPergunta(p, n, valor) {
     grupo.addEventListener("change", limitar); limitar();
   }
   return grupo;
+}
+
+// imagens com frase: a IA lê cada uma e a frase entra no campo, uma por linha
+function enviarImagens(idCampo) {
+  const aviso = h("p", { class: "ajuda", role: "status" }, configAtual.chave.origem === "nenhuma"
+    ? "Para ler imagens, salve antes a sua chave da IA em Configurações." : "Pode ser post salvo, print ou foto. A IA lê a frase e coloca no campo. Até 5 por vez, menos de 1 centavo de dólar cada.");
+  const entrada = h("input", { type: "file", accept: "image/*", multiple: "", hidden: "", id: "imagens-frases" });
+  const botao = h("button", { class: "botao", type: "button", onclick: () => entrada.click() }, "Enviar imagens com frase");
+  botao.disabled = configAtual.chave.origem === "nenhuma";
+  entrada.addEventListener("change", async () => {
+    const imagens = [...entrada.files].slice(0, 5), sobraram = entrada.files.length - imagens.length;
+    if (!imagens.length) return;
+    botao.disabled = true;
+    let lidas = 0, erro = "";
+    for (const [n, imagem] of imagens.entries()) {
+      aviso.textContent = `Lendo ${n + 1} de ${imagens.length}…`;
+      const corpo = new FormData();
+      corpo.append("imagem", imagem);
+      const r = await api("/api/ia/ler-imagem", { method: "POST", body: corpo });
+      const j = await r.json();
+      if (!r.ok) { erro = j.erro; continue; }
+      const campo = document.getElementById(idCampo);
+      campo.value = [campo.value.trim(), j.frase].filter(Boolean).join("\n");
+      lidas++;
+    }
+    entrada.value = ""; botao.disabled = false;
+    aviso.textContent = [lidas ? `${lidas} ${lidas === 1 ? "frase adicionada" : "frases adicionadas"}. Confira o texto acima.` : "",
+      erro && `${imagens.length - lidas} não ${imagens.length - lidas === 1 ? "foi lida" : "foram lidas"}: ${erro}`,
+      sobraram > 0 && `Envie as outras ${sobraram} depois.`].filter(Boolean).join(" ");
+    if (!janelaPerguntas.open) configAtual = await salvarConfig({ perguntas: respostasPerguntas() });   // fechou durante a leitura
+  });
+  return h("div", { class: "enviar-imagens" }, botao, entrada, aviso);
 }
 
 function respostasPerguntas() {
@@ -771,7 +803,7 @@ document.getElementById("preencher-regras").addEventListener("click", async () =
     return;
   }
   const campo = document.getElementById("regras"), atual = campo.value.trim();
-  const mexido = atual && atual !== configAtual.regras_padrao.trim() && atual !== configAtual.regras_geradas;
+  const mexido = atual && atual !== configAtual.regras_geradas;
   if (mexido && !confirm("O campo de regras tem um texto escrito por você. Trocar pelo texto das respostas?")) return;
   const regras = montarRegras(respostas);
   configAtual = await salvarConfig({ perguntas: respostas, regras, regras_geradas: regras });

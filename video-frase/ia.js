@@ -3,12 +3,12 @@
 export const MODELO = 'claude-opus-5-5';
 const API = 'https://api.anthropic.com/v1';
 
-export const REGRAS_PADRAO = `Público: mães e famílias que acompanham conteúdo de maternidade e rotina com crianças.
-Tom: coloquial, leve e próximo, como uma mãe conversando com outra. Nada de tom de propaganda.
+// usadas só enquanto a pessoa não preenche as regras dela; não aparecem na tela
+export const REGRAS_PADRAO = `Tom: leve e próximo, como numa conversa. Nada de tom de propaganda.
 Tamanho: no máximo 90 caracteres. A frase precisa ser lida em poucos segundos na tela.
 Objetivo: gerar identificação imediata ("isso sou eu") e vontade de salvar ou mandar para alguém.
 Mantenha a ideia central da frase original; melhore a leitura, o ritmo e o impacto.
-Quando pedirem outra, a nova frase deve ser bem diferente das já sugeridas (por exemplo: mais direta, mais emotiva ou com humor leve).
+Quando pedirem outra, a nova frase deve ser bem diferente das já sugeridas.
 Sem emoji, sem hashtags, sem aspas e sem ponto final.
 Evite clichês de autoajuda e palavras difíceis.`;
 
@@ -83,17 +83,17 @@ async function pedir(chave, corpo, recusa) {
 const objeto = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const texto = (description) => (description ? { type: 'string', description } : { type: 'string' });
 
-export async function lerFrase(chave, print) {
+export async function lerFrase(chave, print, oQue = 'o print de um vídeo com uma frase escrita na tela') {
   const j = await pedir(chave, {
     max_tokens: 4000,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: objeto({ frase_lida: texto() }) } },
     messages: [{ role: 'user', content: [bloco(await reduzir(print, 1000)), { type: 'text', text:
-      'Este é o print de um vídeo com uma frase escrita na tela. Em frase_lida, transcreva exatamente a frase principal escrita no vídeo, '
+      `Esta imagem é ${oQue}. Em frase_lida, transcreva exatamente a frase principal, `
       + 'sem mudar nenhuma palavra, com a pontuação, os acentos e as letras maiúsculas e minúsculas como estão, juntando as linhas numa frase só. '
       + 'Ignore a interface do aplicativo (nome de perfil, legenda, curtidas, botões, música).' }] }],
-  }, 'A IA se recusou a ler este print.');
+  }, 'A IA se recusou a ler esta imagem.');
   const frase = (j.frase_lida || '').trim();
-  if (!frase) throw new ErroIA('Não achei frase escrita neste print.');
+  if (!frase) throw new ErroIA('Não achei frase escrita nesta imagem.');
   return frase;
 }
 

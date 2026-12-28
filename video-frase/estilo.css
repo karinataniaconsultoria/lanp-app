@@ -526,3 +526,7 @@ body[data-tela=inicio] main { max-width: 860px; padding-top: 32px; }
 .chips input:checked + span { border-color: var(--destaque); box-shadow: 0 0 0 1px var(--destaque) inset; font-weight: 600; }
 .chips input:focus-visible + span { outline: 3px solid var(--destaque); outline-offset: 2px; }
 .chips input:disabled + span { opacity: .45; }
+.enviar-imagens { display: grid; gap: 8px; justify-items: start; }
+.enviar-imagens .botao { height: 44px; }
+.enviar-imagens .ajuda { margin: 0 !important; }
+#regras::placeholder { color: var(--suave); opacity: 1; }
