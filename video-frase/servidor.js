@@ -1,11 +1,11 @@
 // O "servidor" da aplicação, dentro do navegador: responde às mesmas rotas /api do programa do PC
 // (vfa/servidor.py), com os vídeos e as escolhas guardados neste aparelho.
-import * as banco from './banco.js?v=202612281319';
-import * as ia from './ia.js?v=202612281319';
-import { abrir, quadro as lerQuadro, editar } from './editor.js?v=202612281319';
-import { analisar, MINIATURAS, MINI_W, MINI_H } from './analise.js?v=202612281319';
-import { ESTILOS, FIXOS, POSICOES, desenharCamada, desenharGuia, carregarFontes } from './frase.js?v=202612281319';
-import { baixarFonte, cadastrar, carregarNovos } from './estilos-novos.js?v=202612281319';
+import * as banco from './banco.js?v=202612281400';
+import * as ia from './ia.js?v=202612281400';
+import { abrir, quadro as lerQuadro, editar } from './editor.js?v=202612281400';
+import { analisar, MINIATURAS, MINI_W, MINI_H } from './analise.js?v=202612281400';
+import { ESTILOS, FIXOS, POSICOES, desenharCamada, desenharGuia, carregarFontes } from './frase.js?v=202612281400';
+import { baixarFonte, cadastrar, carregarNovos } from './estilos-novos.js?v=202612281400';
 
 const AUDIOS = { sem_som: 'Sem som', original: 'Som original' };
 const DIAS_EXCLUIDAS = 30;

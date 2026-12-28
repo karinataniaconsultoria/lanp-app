@@ -1,7 +1,7 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281319";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281319";
-import { VERSAO, CONTATO } from "./config.js?v=202612281319";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281400";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281400";
+import { VERSAO, CONTATO } from "./config.js?v=202612281400";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
@@ -17,7 +17,9 @@ const SITUACAO = {
 const EM_ANDAMENTO = ["EDITANDO", "AGUARDANDO_APROVACAO", "ERRO"];
 
 let dados = null;
-let abaAtual = ABAS.some(a => a.id === location.hash.slice(1)) ? location.hash.slice(1) : "editar";
+const TELAS = ["inicio", ...ABAS.map(a => a.id)];
+const doEndereco = () => TELAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
+let abaAtual = doEndereco();   // "inicio" ou uma das listas
 const pendentes = new Map();   // chave → {texto, timer}
 
 // ---------- utilidades ----------
@@ -657,7 +659,7 @@ function mostrarAprovacao(ligada) {
   document.getElementById("aprovacao").checked = ligada;
   document.getElementById("ajuda-aprovacao").textContent = ligada
     ? "Ligada: o vídeo editado espera na aba Em andamento até você clicar em Aprovar."
-    : "Desligada: assim que fica pronto, o vídeo vai direto para a aba Prontas, de onde você salva no aparelho. Vale para os próximos vídeos editados.";
+    : "Desligada: assim que fica pronto, o vídeo vai direto para Prontas, de onde você salva no aparelho. Vale para os próximos vídeos editados.";
 }
 
 document.getElementById("aprovacao").addEventListener("change", async ev => {
@@ -746,7 +748,7 @@ function vazio(titulo, texto) {
 // ---------- abas ----------
 function renderEditar(lista) {
   if (!lista.length) return vazio("Nenhuma ideia pronta para editar",
-    "Toque em Nova ideia para escolher um vídeo e escrever a frase.");
+    "Volte ao Início e toque em Nova ideia para escolher um vídeo e escrever a frase.");
   return tabela(
     [["Origem", "col-origem"], ["Frase original"], ["Sugestão da IA"], ["Frase final"],
      ["Estilo, posição e áudio", "col-estilo"], ["Prévia", "col-previa"]],
@@ -779,7 +781,7 @@ document.getElementById("arquivo-video-trocar").addEventListener("change", async
 const COLUNAS_PROCESSADAS = [["Origem", "col-origem"], ["Vídeo final", "col-final"], ["Frase e escolhas"], ["Situação", "col-situacao"]];
 
 function renderProcessadas(lista) {
-  if (!lista.length) return vazio("Nada em andamento", "Os vídeos editados ficam aqui até você aprovar. Os aprovados vão para a aba Prontas.");
+  if (!lista.length) return vazio("Nada em andamento", "Os vídeos editados ficam aqui até você aprovar. Os aprovados vão para Prontas.");
   return h("div", {}, h("div", { class: "barra-aprovar", id: "barra-aprovar" }), tabela(COLUNAS_PROCESSADAS, lista.map(linhaProcessada)));
 }
 
@@ -794,7 +796,7 @@ function atualizarBarraAprovar() {
   barra.hidden = !lista.length;
   barra.replaceChildren(
     h("p", { class: "ajuda" }, lista.length === 1 ? "1 vídeo esperando a sua aprovação." : `${lista.length} vídeos esperando a sua aprovação.`,
-      " Ao aprovar, o vídeo é salvo no aparelho e vai para a aba Prontas."),
+      " Ao aprovar, o vídeo é salvo no aparelho e vai para Prontas."),
     lista.length > 1 ? h("button", { class: "botao pequeno", onclick: () => {
       if (confirm(`Aprovar os ${lista.length} vídeos e salvar todos no aparelho?`)) aprovar(lista.map(i => i.chave));
     } }, `Aprovar todos (${lista.length})`) : null);
@@ -862,11 +864,50 @@ async function restaurarIdeia(i, botao) {
   await carregar();
 }
 
-function irParaAba(id) { abaAtual = id; history.replaceState(null, "", "#" + id); render(); }
+// entrar numa lista a partir do início cria um passo no histórico: o botão voltar do celular volta ao início
+function irParaAba(id) {
+  if (abaAtual === "inicio" && id !== "inicio") history.pushState({ doInicio: true }, "", "#" + id);
+  else history.replaceState(history.state, "", "#" + id);
+  const mudouTela = telaDe(id) !== telaDe(abaAtual);
+  abaAtual = id;
+  render();
+  if (mudouTela) scrollTo(0, 0);
+}
+const telaDe = id => id === "inicio" || id === "prontas" ? id : "edicoes";
+addEventListener("popstate", () => {
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  abaAtual = doEndereco();
+  if (dados) render();
+});
+document.getElementById("voltar-inicio").addEventListener("click", () => {
+  if (history.state && history.state.doInicio) history.back(); else irParaAba("inicio");
+});
+document.getElementById("ver-prontas").addEventListener("click", () => irParaAba("prontas"));
+document.getElementById("ver-edicoes").addEventListener("click", () => {
+  const g = grupos();
+  irParaAba(!g.editar.length && g.processadas.length ? "processadas" : "editar");
+});
+document.getElementById("colar-chave").addEventListener("click", () => document.getElementById("abrir-config").click());
+
+function renderInicio(g) {
+  const esperando = g.processadas.filter(i => i.status === "AGUARDANDO_APROVACAO").length;
+  const fazendo = g.processadas.length - esperando;
+  document.getElementById("resumo-edicoes").textContent = [
+    g.editar.length && `${g.editar.length} para editar`, esperando && `${esperando} para aprovar`,
+    fazendo && `${fazendo} em andamento`, g.incompletas.length && `${g.incompletas.length} sem vídeo`,
+  ].filter(Boolean).join(" · ") || "Nenhuma edição no momento";
+  const n = g.prontas.length;
+  document.getElementById("resumo-prontas").textContent = n ? `${n} ${n === 1 ? "vídeo pronto" : "vídeos prontos"}` : "Nenhum vídeo pronto ainda";
+  document.getElementById("aviso-chave").hidden = abaAtual !== "inicio" || dados.ia_configurada;
+}
 
 function renderAbas() {
   const g = grupos();
-  document.getElementById("abas").replaceChildren(...ABAS.map(a =>
+  document.body.dataset.tela = telaDe(abaAtual);
+  document.getElementById("titulo-tela").textContent = abaAtual === "prontas" ? "Prontas" : "Edições";
+  renderInicio(g);
+  const visiveis = ABAS.filter(a => a.id !== "prontas" && (["editar", "processadas", abaAtual].includes(a.id) || g[a.id].length));
+  document.getElementById("abas").replaceChildren(...visiveis.map(a =>
     h("button", { class: "aba" + (a.id === abaAtual ? " ativa" : ""), onclick: () => irParaAba(a.id) },
       a.nome, h("span", { class: "qtd" }, String(g[a.id].length)))));
   const caixaAbas = document.getElementById("abas"), ativa = caixaAbas.querySelector(".ativa");   // no celular as abas rolam para o lado
@@ -877,9 +918,13 @@ function renderAbas() {
 
 function render() {
   const g = renderAbas();
+  const conteudo = document.getElementById("conteudo");
+  // terminou a edição: o resumo dela some na próxima mudança de tela, para não mostrar números antigos
+  if (!dados.ideias.some(i => i.status === "EDITANDO")) document.getElementById("progresso-edicao").hidden = true;
+  if (abaAtual === "inicio") { conteudo.replaceChildren(); return; }
   const corpo = { editar: renderEditar, incompletas: renderIncompletas, processadas: renderProcessadas, prontas: renderProntas,
     excluidas: renderExcluidas }[abaAtual](g[abaAtual]);
-  document.getElementById("conteudo").replaceChildren(corpo);
+  conteudo.replaceChildren(corpo);
   atualizarBarraAprovar();
 }
 
@@ -911,6 +956,7 @@ function atualizarBotaoEditar() {
   const novas = dados.ideias.filter(i => i.status === "NOVO");
   const prontas = novas.filter(prontaParaEditar);
   botao.disabled = !prontas.length;
+  botao.hidden = abaAtual !== "editar" || !novas.length;
   botao.querySelector("span").textContent = prontas.length ? `Editar em massa (${prontas.length})` : "Editar em massa";
   const faltam = novas.length - prontas.length;
   botao.title = !novas.length ? "Nenhum vídeo para editar"
@@ -1021,7 +1067,7 @@ function acompanharEdicao(agora = false) {
         if (abaAtual === "processadas") {
           const tr = document.querySelector(`tr[data-proc="${CSS.escape(chave)}"]`);
           if (tr && EM_ANDAMENTO.includes(status)) tr.replaceWith(linhaProcessada(i));
-          else if (tr) tr.remove();   // aprovado: foi para a aba Prontas
+          else if (tr) tr.remove();   // aprovado: foi para Prontas
         }
       }
       if (mudouGrupo) {
@@ -1052,7 +1098,7 @@ function painelEdicao(res) {
     const ok = feitos.length - erros;
     const esperando = itens.filter(v => v.status === "AGUARDANDO_APROVACAO").length;
     texto = `Edição concluída: ${ok} ${ok === 1 ? "vídeo pronto" : "vídeos prontos"}` + (erros ? `, ${erros} com erro` : "") + (
-      !esperando ? (ok ? (ok === 1 ? ". Já está" : ". Já estão") + " na aba Prontas." : ".")
+      !esperando ? (ok ? (ok === 1 ? ". Já está" : ". Já estão") + " em Prontas." : ".")
       : esperando === 1 ? ". 1 vídeo esperando a sua aprovação na aba Em andamento."
       : `. ${esperando} vídeos esperando a sua aprovação na aba Em andamento.`);
     detalhe = "";
@@ -1150,7 +1196,7 @@ async function compartilhar(arquivos) {
   catch (e) {
     if (e.name === "AbortError") return;
     log(`compartilhar: ${e.name} ${e.message}`);
-    mostrarErro('O menu de salvar não abriu. Na aba Prontas, toque em "Salvar" para tentar de novo.');
+    mostrarErro('O menu de salvar não abriu. Em Prontas, toque em "Salvar" para tentar de novo.');
   }
 }
 function baixar(arquivo) {
@@ -1518,7 +1564,7 @@ document.getElementById("instalar-sim").addEventListener("click", () => { docume
 document.getElementById("instalar-nao").addEventListener("click", () => { localStorage.setItem("instalar-nao", "1"); document.getElementById("instalar").hidden = true; });
 if (ehIOS && !/CriOS|FxiOS|Instagram|FBAN|FBAV/.test(navigator.userAgent)) oferecerInstalar('Para ter o ícone na tela inicial: toque em Compartilhar no Safari e depois em "Adicionar à Tela de Início".', false);
 carregar().then(() => {
-  for (const id of ["abrir-estilos", "abrir-config", "abrir-aviso"]) document.getElementById(id).disabled = false;
-  conferirAparelho();   // acende o Nova ideia, se o aparelho conseguir editar
+  for (const id of ["abrir-nova", "ver-edicoes", "ver-prontas", "abrir-estilos", "abrir-config", "abrir-aviso"]) document.getElementById(id).disabled = false;
+  conferirAparelho();   // demora alguns segundos; apaga o Nova ideia se o aparelho não conseguir editar
   if (location.hash === "#estilos") abrirEstilos();
 });
