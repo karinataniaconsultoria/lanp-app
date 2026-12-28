@@ -1,8 +1,8 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281719";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281719";
-import { VERSAO, CONTATO } from "./config.js?v=202612281719";
-import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281719";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281908";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281908";
+import { VERSAO, CONTATO } from "./config.js?v=202612281908";
+import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281908";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
@@ -127,7 +127,7 @@ function miniatura(arquivo, { video = false, onclick, titulo } = {}) {
   const botao = h("button", { class: "mini", title: titulo, onclick }, img);
   img.addEventListener("error", () => img.replaceWith(
     h("div", { class: "vazio" }, video ? "miniatura ainda não disponível" : "sem miniatura")));
-  if (video) botao.append(h("div", { class: "play" }, svg('<svg width="14" height="14" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg>')));
+  if (video) botao.append(h("div", { class: "play" }, svg('<svg width="14" height="14" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>')));
   return botao;
 }
 
@@ -225,7 +225,7 @@ function celulaSugestoes(i, ctx) {
     return td;
   }
   const botoes = i.ia.sugestoes.slice(0, 1).map(texto => {   // uma sugestão por vez (pedido dela)
-    const marca = h("span", { class: "marca-uso" }, svg('<svg width="10" height="10" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" fill="none" stroke="#fff" stroke-width="3"/></svg>'));
+    const marca = h("span", { class: "marca-uso" }, svg('<svg width="10" height="10" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" fill="none" stroke="currentColor" stroke-width="3"/></svg>'));
     return h("button", { class: "sugestao", title: "Usar esta frase", onclick: () => ctx.usar(texto) }, marca, h("span", {}, texto));
   });
   ctx.marcarEscolhida = () => {
@@ -473,8 +473,8 @@ function conteudoTrecho(i) {
       "Editar só este vídeo"));
   const rodape = h("div", { class: "trecho-rodape" }, aviso, restaurar,
     h("span", { class: "legenda-cores" },
-      h("span", {}, h("i", { style: "background:var(--destaque)" }), "trecho do vídeo"),
-      h("span", {}, h("i", { style: "background:rgba(220,38,38,.6)" }), "câmera mexendo ou alguém passando")));
+      h("span", {}, h("i", { style: "background:var(--laranja)" }), "trecho do vídeo"),
+      h("span", {}, h("i", { style: "background:var(--zona-forte)" }), "câmera mexendo ou alguém passando")));
   desenhar();
   return h("div", { class: "trecho" }, topo, linha, regua, rodape);
 }
@@ -907,9 +907,9 @@ function atualizarBarraAprovar() {
   barra.replaceChildren(
     h("p", { class: "ajuda" }, lista.length === 1 ? "1 vídeo esperando a sua aprovação." : `${lista.length} vídeos esperando a sua aprovação.`,
       " Ao aprovar, o vídeo é salvo no aparelho e vai para a aba Prontos."),
-    lista.length > 1 ? h("button", { class: "botao pequeno", onclick: () => {
+    ...(lista.length > 1 ? [h("button", { class: "botao pequeno principal", onclick: () => {
       if (confirm(`Aprovar os ${lista.length} vídeos e salvar todos no aparelho?`)) aprovar(lista.map(i => i.chave));
-    } }, `Aprovar todos (${lista.length})`) : null);
+    } }, `Aprovar todos (${lista.length})`)] : []));
 }
 
 function renderProntas(lista) {
