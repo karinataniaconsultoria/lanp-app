@@ -42,7 +42,7 @@ function recursos() {
 }
 function desenharRelatorio() {
   $('relatorio').textContent = [
-    'LabContent · Vídeo Frase · teste Fase 1',
+    'LANP · Vídeo Frase · teste Fase 1',
     `Data: ${rel.inicio.toLocaleString('pt-BR')}`,
     `Aparelho: ${ua}`,
     `Tela: ${screen.width}×${screen.height} @${devicePixelRatio}x`,
