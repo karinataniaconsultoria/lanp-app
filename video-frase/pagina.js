@@ -1,24 +1,27 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281712";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281712";
-import { VERSAO, CONTATO } from "./config.js?v=202612281712";
-import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281712";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281719";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281719";
+import { VERSAO, CONTATO } from "./config.js?v=202612281719";
+import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281719";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
-  { id: "incompletas", nome: "Incompletas" },
   { id: "processadas", nome: "Em andamento" },
-  { id: "prontas", nome: "Prontas" },
+  { id: "aprovar", nome: "Para aprovar" },
+  { id: "prontas", nome: "Prontos" },
+];
+const OUTRAS = [   // só aparecem, como link no fim da página, quando têm alguma coisa
+  { id: "incompletas", nome: "Sem o vídeo original" },
   { id: "excluidas", nome: "Excluídas" },
 ];
 const SITUACAO = {
   NOVO: "Pronta para editar", INCOMPLETO: "Incompleta", EDITANDO: "Editando",
   AGUARDANDO_APROVACAO: "Aguardando aprovação", PRONTO: "Pronto", ERRO: "Erro na edição",
 };
-const EM_ANDAMENTO = ["EDITANDO", "AGUARDANDO_APROVACAO", "ERRO"];
+const EM_ANDAMENTO = ["EDITANDO", "ERRO"];
 
 let dados = null;
-const TELAS = ["inicio", ...ABAS.map(a => a.id)];
+const TELAS = ["inicio", ...ABAS.concat(OUTRAS).map(a => a.id)];
 const doEndereco = () => TELAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
 let abaAtual = doEndereco();   // "inicio" ou uma das listas
 const pendentes = new Map();   // chave → {texto, timer}
@@ -72,6 +75,7 @@ function grupos() {
     editar: ideias.filter(i => i.status === "NOVO"),
     incompletas: ideias.filter(i => i.status === "INCOMPLETO").concat(dados.pares_incompletos),
     processadas: ideias.filter(i => EM_ANDAMENTO.includes(i.status)),
+    aprovar: aguardando(),
     prontas: ideias.filter(i => i.status === "PRONTO")
       .sort((a, b) => ((b.edicao || {}).aprovado_em || "").localeCompare((a.edicao || {}).aprovado_em || "")),
     excluidas: dados.excluidas,
@@ -659,8 +663,8 @@ async function abrirConfig() {
 function mostrarAprovacao(ligada) {
   document.getElementById("aprovacao").checked = ligada;
   document.getElementById("ajuda-aprovacao").textContent = ligada
-    ? "Ligada: o vídeo editado espera na aba Em andamento até você clicar em Aprovar."
-    : "Desligada: assim que fica pronto, o vídeo vai direto para Prontas, de onde você salva no aparelho. Vale para os próximos vídeos editados.";
+    ? "Ligada: o vídeo editado espera na aba Para aprovar até você clicar em Aprovar."
+    : "Desligada: assim que fica pronto, o vídeo vai direto para a aba Prontos, de onde você salva no aparelho. Vale para os próximos vídeos editados.";
 }
 
 document.getElementById("aprovacao").addEventListener("change", async ev => {
@@ -882,7 +886,12 @@ document.getElementById("arquivo-video-trocar").addEventListener("change", async
 const COLUNAS_PROCESSADAS = [["Origem", "col-origem"], ["Vídeo final", "col-final"], ["Frase e escolhas"], ["Situação", "col-situacao"]];
 
 function renderProcessadas(lista) {
-  if (!lista.length) return vazio("Nada em andamento", "Os vídeos editados ficam aqui até você aprovar. Os aprovados vão para Prontas.");
+  if (!lista.length) return vazio("Nada em andamento", "Os vídeos ficam aqui enquanto são gerados. Depois vão para a aba Para aprovar.");
+  return tabela(COLUNAS_PROCESSADAS, lista.map(linhaProcessada));
+}
+
+function renderAprovar(lista) {
+  if (!lista.length) return vazio("Nada para aprovar", "Os vídeos gerados ficam aqui até você aprovar. Os aprovados vão para a aba Prontos.");
   return h("div", {}, h("div", { class: "barra-aprovar", id: "barra-aprovar" }), tabela(COLUNAS_PROCESSADAS, lista.map(linhaProcessada)));
 }
 
@@ -897,7 +906,7 @@ function atualizarBarraAprovar() {
   barra.hidden = !lista.length;
   barra.replaceChildren(
     h("p", { class: "ajuda" }, lista.length === 1 ? "1 vídeo esperando a sua aprovação." : `${lista.length} vídeos esperando a sua aprovação.`,
-      " Ao aprovar, o vídeo é salvo no aparelho e vai para Prontas."),
+      " Ao aprovar, o vídeo é salvo no aparelho e vai para a aba Prontos."),
     lista.length > 1 ? h("button", { class: "botao pequeno", onclick: () => {
       if (confirm(`Aprovar os ${lista.length} vídeos e salvar todos no aparelho?`)) aprovar(lista.map(i => i.chave));
     } }, `Aprovar todos (${lista.length})`) : null);
@@ -974,7 +983,7 @@ function irParaAba(id) {
   render();
   if (mudouTela) scrollTo(0, 0);
 }
-const telaDe = id => id === "inicio" || id === "prontas" ? id : "edicoes";
+const telaDe = id => id === "inicio" ? id : "edicoes";
 addEventListener("popstate", () => {
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
   abaAtual = doEndereco();
@@ -986,13 +995,12 @@ document.getElementById("voltar-inicio").addEventListener("click", () => {
 document.getElementById("ver-prontas").addEventListener("click", () => irParaAba("prontas"));
 document.getElementById("ver-edicoes").addEventListener("click", () => {
   const g = grupos();
-  irParaAba(!g.editar.length && g.processadas.length ? "processadas" : "editar");
+  irParaAba(["editar", "processadas", "aprovar"].find(a => g[a].length) || "editar");
 });
 document.getElementById("colar-chave").addEventListener("click", () => document.getElementById("abrir-config").click());
 
 function renderInicio(g) {
-  const esperando = g.processadas.filter(i => i.status === "AGUARDANDO_APROVACAO").length;
-  const fazendo = g.processadas.length - esperando;
+  const esperando = g.aprovar.length, fazendo = g.processadas.length;
   document.getElementById("resumo-edicoes").textContent = [
     g.editar.length && `${g.editar.length} para editar`, esperando && `${esperando} para aprovar`,
     fazendo && `${fazendo} em andamento`, g.incompletas.length && `${g.incompletas.length} sem vídeo`,
@@ -1005,10 +1013,11 @@ function renderInicio(g) {
 function renderAbas() {
   const g = grupos();
   document.body.dataset.tela = telaDe(abaAtual);
-  document.getElementById("titulo-tela").textContent = abaAtual === "prontas" ? "Prontas" : "Edições";
+  document.getElementById("titulo-tela").textContent = (OUTRAS.find(a => a.id === abaAtual) || { nome: "Edições" }).nome;
   renderInicio(g);
-  const visiveis = ABAS.filter(a => a.id !== "prontas" && (["editar", "processadas", abaAtual].includes(a.id) || g[a.id].length));
-  document.getElementById("abas").replaceChildren(...visiveis.map(a =>
+  document.getElementById("outras-listas").replaceChildren(...OUTRAS.filter(a => a.id !== abaAtual && g[a.id].length).map(a =>
+    h("button", { class: "link", onclick: () => irParaAba(a.id) }, `${a.nome} (${g[a.id].length})`)));
+  document.getElementById("abas").replaceChildren(...ABAS.map(a =>
     h("button", { class: "aba" + (a.id === abaAtual ? " ativa" : ""), onclick: () => irParaAba(a.id) },
       a.nome, h("span", { class: "qtd" }, String(g[a.id].length)))));
   const caixaAbas = document.getElementById("abas"), ativa = caixaAbas.querySelector(".ativa");   // no celular as abas rolam para o lado
@@ -1023,7 +1032,7 @@ function render() {
   // terminou a edição: o resumo dela some na próxima mudança de tela, para não mostrar números antigos
   if (!dados.ideias.some(i => i.status === "EDITANDO")) document.getElementById("progresso-edicao").hidden = true;
   if (abaAtual === "inicio") { conteudo.replaceChildren(); return; }
-  const corpo = { editar: renderEditar, incompletas: renderIncompletas, processadas: renderProcessadas, prontas: renderProntas,
+  const corpo = { editar: renderEditar, incompletas: renderIncompletas, processadas: renderProcessadas, aprovar: renderAprovar, prontas: renderProntas,
     excluidas: renderExcluidas }[abaAtual](g[abaAtual]);
   conteudo.replaceChildren(corpo);
   atualizarBarraAprovar();
@@ -1165,16 +1174,23 @@ function acompanharEdicao(agora = false) {
         if (i.status !== status) mudouGrupo = true;
         i.status = status;
         i.edicao = novo;
-        if (abaAtual === "processadas") {
+        if (["processadas", "aprovar"].includes(abaAtual)) {
+          const fica = (abaAtual === "aprovar" ? ["AGUARDANDO_APROVACAO"] : EM_ANDAMENTO).includes(status);
           const tr = document.querySelector(`tr[data-proc="${CSS.escape(chave)}"]`);
-          if (tr && EM_ANDAMENTO.includes(status)) tr.replaceWith(linhaProcessada(i));
-          else if (tr) tr.remove();   // aprovado: foi para Prontas
+          if (tr && fica) tr.replaceWith(linhaProcessada(i));
+          else if (tr) tr.remove();   // foi para outra aba
+          else if (fica && abaAtual === "aprovar") {   // chegou mais um: entra no fim, sem interromper o vídeo que está tocando
+            const corpo = document.querySelector("#conteudo tbody");
+            if (corpo) corpo.append(linhaProcessada(i));
+          }
         }
       }
       if (mudouGrupo) {
         const g = renderAbas();
-        if (abaAtual === "prontas" || (abaAtual === "processadas" && !g.processadas.length)) render();
-        else if (abaAtual === "processadas") atualizarBarraAprovar();
+        const semTabela = !document.querySelector("#conteudo tbody tr");
+        if (abaAtual === "processadas" && !g.processadas.length) irParaAba(g.aprovar.length ? "aprovar" : "prontas");   // terminou: mostra o resultado
+        else if (abaAtual === "prontas" || (abaAtual !== "inicio" && semTabela)) render();
+        else if (abaAtual === "aprovar") atualizarBarraAprovar();
       }
       painelEdicao(res);
     } catch { /* tenta de novo no próximo ciclo */ }
@@ -1199,11 +1215,13 @@ function painelEdicao(res) {
     const ok = feitos.length - erros;
     const esperando = itens.filter(v => v.status === "AGUARDANDO_APROVACAO").length;
     texto = `Edição concluída: ${ok} ${ok === 1 ? "vídeo pronto" : "vídeos prontos"}` + (erros ? `, ${erros} com erro` : "") + (
-      !esperando ? (ok ? (ok === 1 ? ". Já está" : ". Já estão") + " em Prontas." : ".")
-      : esperando === 1 ? ". 1 vídeo esperando a sua aprovação na aba Em andamento."
-      : `. ${esperando} vídeos esperando a sua aprovação na aba Em andamento.`);
+      !esperando ? (ok ? (ok === 1 ? ". Já está" : ". Já estão") + " na aba Prontos." : ".")
+      : esperando === 1 ? ". 1 vídeo esperando a sua aprovação na aba Para aprovar."
+      : `. ${esperando} vídeos esperando a sua aprovação na aba Para aprovar.`);
     detalhe = "";
   }
+  // na aba Para aprovar, a barra de aprovação já diz a mesma coisa
+  if (!res.edicao_ativa && !erros && !pulados.length && abaAtual === "aprovar") { painel.hidden = true; return; }
   painel.replaceChildren(
     h("div", { class: "linha" }, h("span", {}, texto), h("span", {}, detalhe)),
     h("div", { class: "barra-progresso" }, h("i", { style: `width:${frac * 100}%` })),
@@ -1280,7 +1298,7 @@ async function aprovar(chaves) {
   }
   if (res.enviados.length) await salvarNoAparelho(res.enviados);
   await carregar();
-  if (!grupos().processadas.length) irParaAba("prontas");
+  if (!grupos().aprovar.length) irParaAba("prontas");
   if (res.pulados.length) mostrarErro("Não deu para aprovar: " + res.pulados.map(p => p.motivo).join("; ") + ".");
 }
 
@@ -1297,7 +1315,7 @@ async function compartilhar(arquivos) {
   catch (e) {
     if (e.name === "AbortError") return;
     log(`compartilhar: ${e.name} ${e.message}`);
-    mostrarErro('O menu de salvar não abriu. Em Prontas, toque em "Salvar" para tentar de novo.');
+    mostrarErro('O menu de salvar não abriu. Na aba Prontos, toque em "Salvar" para tentar de novo.');
   }
 }
 function baixar(arquivo) {
@@ -1355,7 +1373,7 @@ lightbox.addEventListener("click", () => lightbox.close());
 
 // ---------- janela Estilos ----------
 const janelaEstilos = document.getElementById("estilos");
-const FRASE_EXEMPLO = "Ninguém me avisou que eu ia sentir saudade até do caos de hoje";
+const FRASE_EXEMPLO = "Essa frase é apenas um teste para você saber como ela vai ficar por cima do seu vídeo";
 let infoEstilos = null;
 const previasGaleria = new Map();   // id do estilo → <img>
 let posicaoTeste = "meio";
@@ -1381,10 +1399,7 @@ async function abrirEstilos(recarregar = false) {
   }
   resultado("resultado-estilos", "");
   const campo = document.getElementById("frase-teste");
-  if (!campo.value) {
-    const exemplo = videoExemplo();
-    campo.value = (exemplo && exemplo.frase_final) || FRASE_EXEMPLO;
-  }
+  if (!campo.value.trim()) campo.value = FRASE_EXEMPLO;
   const r = await api("/api/estilos");
   infoEstilos = await r.json();
   document.getElementById("posicao-teste").replaceChildren(

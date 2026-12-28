@@ -11,16 +11,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<link rel="stylesheet" href="estilo.css?v=202612281712">
-<link rel="modulepreload" href="servidor.js?v=202612281712">
-<link rel="modulepreload" href="editor.js?v=202612281712">
-<link rel="modulepreload" href="analise.js?v=202612281712">
-<link rel="modulepreload" href="frase.js?v=202612281712">
-<link rel="modulepreload" href="banco.js?v=202612281712">
-<link rel="modulepreload" href="ia.js?v=202612281712">
-<link rel="modulepreload" href="estilos-novos.js?v=202612281712">
-<link rel="modulepreload" href="config.js?v=202612281712">
-<link rel="modulepreload" href="perguntas.js?v=202612281712">
+<link rel="stylesheet" href="estilo.css?v=202612281719">
+<link rel="modulepreload" href="servidor.js?v=202612281719">
+<link rel="modulepreload" href="editor.js?v=202612281719">
+<link rel="modulepreload" href="analise.js?v=202612281719">
+<link rel="modulepreload" href="frase.js?v=202612281719">
+<link rel="modulepreload" href="banco.js?v=202612281719">
+<link rel="modulepreload" href="ia.js?v=202612281719">
+<link rel="modulepreload" href="estilos-novos.js?v=202612281719">
+<link rel="modulepreload" href="config.js?v=202612281719">
+<link rel="modulepreload" href="perguntas.js?v=202612281719">
 </head>
 <body data-tela="inicio">
 <header class="topo">
@@ -61,6 +61,7 @@
   <div id="erro"></div>
   <div class="progresso-edicao" id="progresso-edicao" hidden></div>
   <div class="cartao" id="conteudo"><div class="carregando">Carregando suas ideias…</div></div>
+  <div class="outras-listas" id="outras-listas"></div>
   <div class="aviso-instalar" id="instalar" hidden>
     <span id="instalar-texto"></span>
     <button class="botao pequeno principal" id="instalar-sim" hidden>Instalar</button>
@@ -119,7 +120,7 @@
     </div>
     <p class="ajuda" style="margin:0">Os 4 primeiros estilos já vêm prontos; os outros são dos prints que você cadastrou aqui. Clique na imagem para ampliar e ver a faixa segura do Reels. Dê o nome que quiser e marque o estilo que já vem escolhido nos vídeos.</p>
     <div class="linha-form">
-      <input type="text" id="frase-teste" placeholder="Frase de teste" autocomplete="off">
+      <textarea id="frase-teste" rows="2" placeholder="Frase de teste" aria-label="Frase de teste"></textarea>
       <div class="teste-posicao" id="posicao-teste"></div>
     </div>
     <div class="galeria" id="galeria"><div class="carregando">Carregando os estilos…</div></div>
@@ -189,7 +190,7 @@
     </section>
     <section>
       <h3>Aprovação</h3>
-      <label class="linha-check"><input type="checkbox" id="aprovacao"> Conferir cada vídeo antes de ir para Prontas</label>
+      <label class="linha-check"><input type="checkbox" id="aprovacao"> Conferir cada vídeo antes de ir para Prontos</label>
       <p class="ajuda" id="ajuda-aprovacao"></p>
     </section>
     <section>
@@ -242,6 +243,6 @@ Se preferir escrever, conte:
 </dialog>
 <input type="file" id="arquivo-video-trocar" accept="video/*" hidden>
 <noscript>Ative o JavaScript do navegador para usar o Vídeo Frase.</noscript>
-<script type="module" src="pagina.js?v=202612281712"></script>
+<script type="module" src="pagina.js?v=202612281719"></script>
 </body>
 </html>

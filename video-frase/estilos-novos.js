@@ -1,7 +1,7 @@
 // Estilos cadastrados a partir de print: baixa a fonte do Google Fonts e transforma a leitura da IA
 // nos números que o desenho usa (tradução de montar_estilo, vfa/estilos.py).
-import { ESTILOS, LARGURA } from './frase.js?v=202612281712';
-import * as banco from './banco.js?v=202612281712';
+import { ESTILOS, LARGURA } from './frase.js?v=202612281719';
+import * as banco from './banco.js?v=202612281719';
 
 const ENTRELINHAS = { junta: 0.95, normal: 1.12, solta: 1.3 };
 const CONTORNOS = { fino: 2, medio: 3.5, grosso: 6 };

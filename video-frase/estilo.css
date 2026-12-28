@@ -486,9 +486,8 @@ dialog.config.janela-aviso { width: min(560px, 94vw); }
 .volta-inicio { display: flex; align-items: center; gap: 14px; margin-right: auto; }
 .volta-inicio .botao { height: 44px; }
 .volta-inicio h1 { margin: 0; font-size: 20px; font-weight: 650; }
-body[data-tela=inicio] :is(.volta-inicio, .barra, #conteudo),
-body:not([data-tela=inicio]) :is(.marca, .entradas, .aviso-instalar, .rodape-pagina, .links-rodape),
-body[data-tela=prontas] .barra { display: none !important; }
+body[data-tela=inicio] :is(.volta-inicio, .barra, #conteudo, .outras-listas),
+body:not([data-tela=inicio]) :is(.marca, .entradas, .aviso-instalar, .rodape-pagina, .links-rodape) { display: none !important; }
 .barra #editar-massa { margin-left: auto; }
 .entradas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .entrada {
@@ -530,3 +529,12 @@ body[data-tela=inicio] main { max-width: 860px; padding-top: 32px; }
 .enviar-imagens .botao { height: 44px; }
 .enviar-imagens .ajuda { margin: 0 !important; }
 #regras::placeholder { color: var(--suave); opacity: 1; }
+.outras-listas { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; }
+.outras-listas .link { min-height: 44px; margin: 0; font-size: 14px; color: var(--suave); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 760px) {   /* as quatro abas cabem na tela, com o número em cima */
+  .abas { display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; }
+  .aba { flex-direction: column-reverse; justify-content: center; gap: 2px; min-height: 54px; padding: 6px 2px; font-size: 12px; }
+  .aba .qtd { font-size: 14px; }
+}
+.config textarea#frase-teste { flex: 1 1 320px; min-height: 66px; height: 66px; resize: none; }
+@media (max-width: 760px) { .config textarea#frase-teste { flex-basis: 100%; } }
