@@ -11,7 +11,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<link rel="stylesheet" href="estilo.css?v=202612281314">
+<link rel="stylesheet" href="estilo.css?v=202612281319">
+<link rel="modulepreload" href="servidor.js?v=202612281319">
+<link rel="modulepreload" href="editor.js?v=202612281319">
+<link rel="modulepreload" href="analise.js?v=202612281319">
+<link rel="modulepreload" href="frase.js?v=202612281319">
+<link rel="modulepreload" href="banco.js?v=202612281319">
+<link rel="modulepreload" href="ia.js?v=202612281319">
+<link rel="modulepreload" href="estilos-novos.js?v=202612281319">
+<link rel="modulepreload" href="config.js?v=202612281319">
 </head>
 <body>
 <header class="topo">
@@ -23,11 +31,11 @@
     </div>
   </div>
   <div class="acoes">
-    <button class="botao" id="abrir-nova">
+    <button class="botao" id="abrir-nova" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nova ideia</button>
-    <button class="botao" id="abrir-estilos">
+    <button class="botao" id="abrir-estilos" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>Estilos</button>
-    <button class="botao" id="abrir-config">
+    <button class="botao" id="abrir-config" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Configurações</button>
     <button class="botao principal" id="editar-massa" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg><span>Editar em massa</span></button>
@@ -49,7 +57,7 @@
     <button class="botao pequeno" id="instalar-nao">Agora não</button>
   </div>
   <p class="rodape-pagina">Seus vídeos, frases e escolhas ficam salvos só neste aparelho e neste navegador. Durante a edição, deixe esta página aberta.</p>
-  <nav class="links-rodape"><button class="link" id="abrir-aviso">Problema ou ideia</button>
+  <nav class="links-rodape"><button class="link" id="abrir-aviso" disabled>Problema ou ideia</button>
     <a href="ajuda.html">Como usar</a><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos de uso</a></nav>
 </main>
 
@@ -207,6 +215,6 @@
 </dialog>
 <input type="file" id="arquivo-video-trocar" accept="video/*" hidden>
 <noscript>Ative o JavaScript do navegador para usar o Vídeo Frase.</noscript>
-<script type="module" src="pagina.js?v=202612281314"></script>
+<script type="module" src="pagina.js?v=202612281319"></script>
 </body>
 </html>

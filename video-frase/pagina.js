@@ -1,7 +1,7 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281314";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281314";
-import { VERSAO, CONTATO } from "./config.js?v=202612281314";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281319";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281319";
+import { VERSAO, CONTATO } from "./config.js?v=202612281319";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
@@ -1450,7 +1450,7 @@ caixaPrints.addEventListener("dragover", ev => { ev.preventDefault(); caixaPrint
 caixaPrints.addEventListener("dragleave", () => caixaPrints.classList.remove("arrastando"));
 caixaPrints.addEventListener("drop", ev => { ev.preventDefault(); caixaPrints.classList.remove("arrastando"); enviarPrints(ev.dataTransfer.files); });
 
-carregar().then(() => { if (location.hash === "#estilos") abrirEstilos(); });
+
 
 // ---------- problema ou ideia ----------
 const janelaAviso = document.getElementById("aviso");
@@ -1517,4 +1517,8 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e; 
 document.getElementById("instalar-sim").addEventListener("click", () => { document.getElementById("instalar").hidden = true; if (convite) convite.prompt(); });
 document.getElementById("instalar-nao").addEventListener("click", () => { localStorage.setItem("instalar-nao", "1"); document.getElementById("instalar").hidden = true; });
 if (ehIOS && !/CriOS|FxiOS|Instagram|FBAN|FBAV/.test(navigator.userAgent)) oferecerInstalar('Para ter o ícone na tela inicial: toque em Compartilhar no Safari e depois em "Adicionar à Tela de Início".', false);
-conferirAparelho();
+carregar().then(() => {
+  for (const id of ["abrir-estilos", "abrir-config", "abrir-aviso"]) document.getElementById(id).disabled = false;
+  conferirAparelho();   // acende o Nova ideia, se o aparelho conseguir editar
+  if (location.hash === "#estilos") abrirEstilos();
+});
