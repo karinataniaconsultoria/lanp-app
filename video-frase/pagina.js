@@ -1,7 +1,7 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281400";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281400";
-import { VERSAO, CONTATO } from "./config.js?v=202612281400";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281405";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281405";
+import { VERSAO, CONTATO } from "./config.js?v=202612281405";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
