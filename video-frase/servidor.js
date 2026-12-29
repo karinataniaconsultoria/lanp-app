@@ -1,11 +1,12 @@
 // O "servidor" da aplicação, dentro do navegador: responde às mesmas rotas /api do programa do PC
 // (vfa/servidor.py), com os vídeos e as escolhas guardados neste aparelho.
-import * as banco from './banco.js?v=202612281908';
-import * as ia from './ia.js?v=202612281908';
-import { abrir, quadro as lerQuadro, editar } from './editor.js?v=202612281908';
-import { analisar, MINIATURAS, MINI_W, MINI_H } from './analise.js?v=202612281908';
-import { ESTILOS, FIXOS, POSICOES, desenharCamada, desenharGuia, carregarFontes } from './frase.js?v=202612281908';
-import { baixarFonte, cadastrar, carregarNovos } from './estilos-novos.js?v=202612281908';
+import * as banco from './banco.js?v=202612291800';
+import * as ia from './ia.js?v=202612291800';
+import * as convite from './convite.js?v=202612291800';
+import { abrir, quadro as lerQuadro, editar } from './editor.js?v=202612291800';
+import { analisar, MINIATURAS, MINI_W, MINI_H } from './analise.js?v=202612291800';
+import { ESTILOS, FIXOS, POSICOES, desenharCamada, desenharGuia, carregarFontes } from './frase.js?v=202612291800';
+import { baixarFonte, cadastrar, carregarNovos } from './estilos-novos.js?v=202612291800';
 
 const AUDIOS = { sem_som: 'Sem som', original: 'Som original' };
 const DIAS_EXCLUIDAS = 30;
@@ -374,6 +375,22 @@ async function novaIdeia(f) {
   return { ok: true, rotulo: rotulo(i) };
 }
 
+// ---------- convite: testes da IA sem chave ----------
+let situacaoConvite = null;   // {total, restam, limites, usos} ou {erro, codigo}; quem conta é o servidor dos convites
+const conviteJson = () => (config.convite ? situacaoConvite || { carregando: true } : null);
+/** Guarda a situação que veio na resposta, também quando deu erro. */
+async function peloConvite(f) {
+  try {
+    const r = await f(config.convite);
+    situacaoConvite = r.convite;
+    return r;
+  } catch (e) {
+    if (e.convite) situacaoConvite = e.convite;
+    else if (e.codigo === 'convite') situacaoConvite = { erro: e.message, codigo: 'convite' };
+    throw e;
+  }
+}
+
 // ---------- IA ----------
 const configJson = () => ({
   chave: { origem: config.chave_ia ? 'aplicacao' : 'nenhuma', mascara: config.chave_ia ? `${config.chave_ia.slice(0, 7)}…${config.chave_ia.slice(-4)}` : '' },
@@ -397,7 +414,7 @@ const ROTAS = {
     return {
       ideias: ativas.map(ideiaJson), pares_incompletos: [], avisos: [], dias_excluidas: DIAS_EXCLUIDAS,
       excluidas: [...ideias.values()].filter((i) => i.excluida).sort((a, b) => b.excluida - a.excluida).map(excluidaJson),
-      ia_configurada: !!config.chave_ia, edicao_ativa: edicaoAtiva(), aprovacao: config.aprovacao !== false,
+      ia_configurada: !!config.chave_ia, convite: conviteJson(), edicao_ativa: edicaoAtiva(), aprovacao: config.aprovacao !== false,
       estilos: listaEstilos(), audios: Object.entries(AUDIOS), posicoes: Object.entries(POSICOES),
     };
   },
@@ -527,6 +544,14 @@ const ROTAS = {
     return { ok: true };
   },
 
+  'GET /api/convite': () => ({ convite: conviteJson() }),
+  'POST /api/convite': async (c) => {   // com id: entrou por um link de convite; sem id: só confere a situação
+    if (c.id && c.id !== config.convite) { config.convite = c.id; situacaoConvite = null; await guardarConfig(); }
+    if (config.convite) {
+      try { situacaoConvite = await convite.situacao(config.convite); } catch (e) { situacaoConvite = { erro: e.message, codigo: e.codigo }; }
+    }
+    return { convite: conviteJson() };
+  },
   'GET /api/config': configJson,
   'POST /api/config': async (c) => {
     if ('chave' in c) config.chave_ia = c.chave.trim();
@@ -545,7 +570,9 @@ const ROTAS = {
     const vistas = [...new Set([...(antes.sugestoes || []), ...(i.sugestoes_anteriores || [])])].slice(0, 20);
     const lida = i.origem === 'PASTA' ? antes.frase_lida : '';
     const print = i.origem === 'PASTA' && !lida ? await arquivoDe(i.imagem.id) : null;
-    const r = await ia.sugerir(config.chave_ia, { regras: config.regras || ia.REGRAS_PADRAO, frase: lida || semAspas(i.frase_original), print, evitar: vistas }).catch(comoErro);
+    const r = !config.chave_ia && config.convite && lida
+      ? await peloConvite((id) => convite.sugerir(id, i.chave, { regras: config.regras || '', frase: lida, evitar: vistas })).then((x) => ({ sugestoes: [x.sugestao] })).catch(comoErro)
+      : await ia.sugerir(config.chave_ia, { regras: config.regras || ia.REGRAS_PADRAO, frase: lida || semAspas(i.frase_original), print, evitar: vistas }).catch(comoErro);
     i.sugestoes_anteriores = vistas;
     i.ia = { frase_lida: r.frase_lida || antes.frase_lida || '', sugestoes: r.sugestoes };
     await guardar(i);
@@ -556,7 +583,9 @@ const ROTAS = {
   }),
   'POST /api/ia/ler': async (c) => {
     const i = achar(c.chave);
-    const frase = await ia.lerFrase(config.chave_ia, await arquivoDe(i.imagem.id)).catch(comoErro);
+    const print = await arquivoDe(i.imagem.id);
+    const frase = await (!config.chave_ia && config.convite
+      ? peloConvite((id) => convite.lerFrase(id, i.chave, print)).then((x) => x.frase) : ia.lerFrase(config.chave_ia, print)).catch(comoErro);
     i.ia = { sugestoes: [], ...i.ia, frase_lida: frase };
     i.frase_final = frase;
     await guardar(i);

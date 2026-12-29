@@ -1,8 +1,8 @@
 // Página da aplicação: a mesma validada no PC (codigo/web/index.html), falando com o servidor.js.
-import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612281908";
-import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612281908";
-import { VERSAO, CONTATO } from "./config.js?v=202612281908";
-import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612281908";
+import { api, endereco, ligar, arquivoPronto, edicaoAtiva, historico, log } from "./servidor.js?v=202612291800";
+import { escolherTamanho, suportaEdicao } from "./editor.js?v=202612291800";
+import { VERSAO, CONTATO } from "./config.js?v=202612291800";
+import { PERGUNTAS, falta, montarRegras } from "./perguntas.js?v=202612291800";
 
 const ABAS = [
   { id: "editar", nome: "Para editar" },
@@ -193,6 +193,55 @@ function celulaFraseFinal(i, ctx) {
     h("div", { class: "rodape" }, h("span", {}, h("span", { class: "dica" }, "finalize a frase aqui"), " ", indicador), contador));
 }
 
+// ---------- convite: alguns testes da IA para quem ainda não tem chave ----------
+const testesTexto = n => `${n} ${n === 1 ? "teste" : "testes"} com IA`;
+/** Com chave, pode sempre. Com convite, só print + vídeo, dentro do limite. op: "ler" ou "sugerir". */
+function podeIA(i, op) {
+  if (dados.ia_configurada) return true;
+  const c = dados.convite;
+  if (i.origem !== "PASTA" || !c || !c.usos) return false;
+  const u = c.usos[i.chave];
+  if (u && u.ler) return u[op] < c.limites[op];
+  return op === "ler" && c.restam > 0;
+}
+/** O que aparece embaixo do botão da IA. */
+function custoIA(i, op) {
+  if (dados.ia_configurada) return op === "ler" ? "Lê o print. Usa a chave: menos de 1 centavo de dólar" : "Usa a chave: cerca de US$ 0,01 a 0,02";
+  const c = dados.convite;
+  if (!c) return "Falta a chave da IA (Configurações).";
+  if (c.carregando) return "Conferindo o seu convite…";
+  if (c.erro) return c.erro;
+  if (i.origem !== "PASTA") return "No convite, a IA funciona em Print + vídeo. Aqui, use a sua chave (Configurações).";
+  const u = c.usos[i.chave];
+  if (podeIA(i, op)) return op === "sugerir" ? "Incluída neste teste." : u && u.ler ? "Já descontado: ler de novo não gasta outro teste." : `Usa 1 teste. Você ainda tem ${testesTexto(c.restam)}.`;
+  if (u && u.ler) return "Este vídeo já usou a IA incluída no teste.";
+  return "Seus testes com IA acabaram. Para continuar, cole a sua chave em Configurações.";
+}
+function avisoConvite() {   // frase da página inicial
+  const c = dados.convite;
+  if (!c) return "As sugestões da IA estão desligadas.";
+  if (c.carregando) return "Conferindo o seu convite…";
+  if (c.erro) return c.erro;
+  return c.restam ? `Você ainda tem ${testesTexto(c.restam)}. Use Print + vídeo em Nova ideia.` : "Seus testes com IA acabaram. Escrever a frase e editar continua liberado.";
+}
+function mostrarConvite(c) {
+  if (!dados || JSON.stringify(c) === JSON.stringify(dados.convite)) return;
+  dados.convite = c;
+  renderInicio(grupos());
+  dados.ideias.filter(i => i.origem === "PASTA").forEach(i => atualizarLinha(i.chave));
+}
+async function conferirConvite(id) {
+  const r = await api("/api/convite", { method: "POST", body: JSON.stringify({ id }) });
+  mostrarConvite((await r.json()).convite);
+}
+const lerConvite = async () => mostrarConvite((await (await api("/api/convite")).json()).convite);
+/** O link é …/video-frase/#convite=CODIGO. O código sai do endereço depois de guardado. */
+function conviteDoEndereco() {
+  const m = location.hash.match(/^#convite=([\w-]{10,40})$/);
+  if (m) history.replaceState(null, "", location.pathname + location.search);
+  return m ? m[1] : undefined;
+}
+
 const gerando = new Map();   // chave → "gerando" | mensagem de erro
 
 function celulaSugestoes(i, ctx) {
@@ -207,21 +256,20 @@ function celulaSugestoes(i, ctx) {
   // par da pasta sem o print lido: primeiro "Copiar frase" (só lê, sem sugerir nada)
   if (i.origem === "PASTA" && !(i.ia && i.ia.frase_lida)) {
     td.append(h("button", {
-      class: "botao pequeno", disabled: dados.ia_configurada ? null : "",
-      title: dados.ia_configurada ? "A IA lê a frase do print e coloca na caixa da frase final, sem alterar nada"
-        : "Cadastre a chave da IA em Configurações",
+      class: "botao pequeno", disabled: podeIA(i, "ler") ? null : "",
+      title: podeIA(i, "ler") ? "A IA lê a frase do print e coloca na caixa da frase final, sem alterar nada" : custoIA(i, "ler"),
       onclick: () => lerFrase(i.chave),
     }, situacao ? "Tentar de novo" : "Copiar frase"));
-    td.append(h("div", { class: "custo" }, dados.ia_configurada ? "Lê o print. Usa a chave: menos de 1 centavo de dólar" : "Falta a chave da IA (Configurações)."));
+    td.append(h("div", { class: "custo" }, custoIA(i, "ler")));
     return td;
   }
   if (!i.ia || !i.ia.sugestoes.length) {
     td.append(h("button", {
-      class: "botao pequeno", disabled: dados.ia_configurada ? null : "",
-      title: dados.ia_configurada ? "Gerar uma sugestão de frase para este vídeo, usando a chave da IA" : "Cadastre a chave da IA em Configurações",
+      class: "botao pequeno", disabled: podeIA(i, "sugerir") ? null : "",
+      title: podeIA(i, "sugerir") ? "Gerar uma sugestão de frase para este vídeo" : custoIA(i, "sugerir"),
       onclick: () => gerarUma(i.chave),
-    }, situacao ? "Tentar de novo" : i.origem === "PASTA" ? "Gerar outra (usa a chave)" : "Sugerir frase"));
-    td.append(h("div", { class: "custo" }, dados.ia_configurada ? "Usa a chave: cerca de US$ 0,01 a 0,02" : "Falta a chave da IA (Configurações)."));
+    }, situacao ? "Tentar de novo" : i.origem === "PASTA" ? (dados.ia_configurada ? "Gerar outra (usa a chave)" : "Gerar outra") : "Sugerir frase"));
+    td.append(h("div", { class: "custo" }, custoIA(i, "sugerir")));
     return td;
   }
   const botoes = i.ia.sugestoes.slice(0, 1).map(texto => {   // uma sugestão por vez (pedido dela)
@@ -234,10 +282,11 @@ function celulaSugestoes(i, ctx) {
   };
   td.append(h("div", { class: "sugestoes" }, botoes,
     h("button", {
-      class: "link", disabled: dados.ia_configurada ? null : "",
-      title: "Trocar por outra frase, diferente das já sugeridas (usa a chave: cerca de US$ 0,01 a 0,02)",
+      class: "link", disabled: podeIA(i, "sugerir") ? null : "",
+      title: "Trocar por outra frase, diferente das já sugeridas",
       onclick: () => gerarUma(i.chave),
-    }, "Gerar outra (usa a chave)")));
+    }, dados.ia_configurada ? "Gerar outra (usa a chave)" : "Gerar outra"),
+    podeIA(i, "sugerir") ? null : h("div", { class: "custo" }, custoIA(i, "sugerir"))));
   return td;
 }
 
@@ -595,8 +644,8 @@ async function gerarUma(chave) {
     gerando.set(chave, e.message || "Não deu certo.");
   }
   atualizarLinha(chave);
+  await lerConvite();
 }
-
 
 // "Copiar frase" do par da pasta: a IA lê o print e a frase vai para a caixa, sem alteração
 async function lerFrase(chave) {
@@ -621,6 +670,7 @@ async function lerFrase(chave) {
     gerando.set(chave, e.message || "Não deu certo.");
   }
   atualizarLinha(chave);
+  await lerConvite();
   const ctx = contextos.get(chave);
   if (ctx && ctx.atualizarPrevia) ctx.atualizarPrevia(0);
 }
@@ -631,7 +681,10 @@ let configAtual = null;
 
 function mostrarStatusChave(info) {
   const caixa = document.getElementById("status-chave");
-  caixa.textContent = info.origem === "nenhuma"
+  const c = dados && dados.convite;
+  caixa.textContent = info.origem === "nenhuma" && c && c.usos
+    ? `Convite: ${c.restam ? `você ainda tem ${testesTexto(c.restam)}` : "seus testes com IA acabaram"}. Com a sua chave, a IA fica sem limite de testes.`
+    : info.origem === "nenhuma"
     ? "Nenhuma chave cadastrada. Sem ela, a edição funciona normalmente; só as sugestões de frase, a leitura de print e os estilos novos ficam desligados."
     : `✓ Usando a chave salva neste aparelho: ${info.mascara}`;
   caixa.className = "status-chave " + (info.origem === "nenhuma" ? "falta" : "ok");
@@ -1008,6 +1061,8 @@ function renderInicio(g) {
   const n = g.prontas.length;
   document.getElementById("resumo-prontas").textContent = n ? `${n} ${n === 1 ? "vídeo pronto" : "vídeos prontos"}` : "Nenhum vídeo pronto ainda";
   document.getElementById("aviso-chave").hidden = abaAtual !== "inicio" || dados.ia_configurada;
+  document.getElementById("aviso-ia").textContent = avisoConvite();
+  document.getElementById("colar-chave").hidden = !!(dados.convite && (dados.convite.restam || dados.convite.carregando));
 }
 
 function renderAbas() {
@@ -1679,7 +1734,11 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e; 
 document.getElementById("instalar-sim").addEventListener("click", () => { document.getElementById("instalar").hidden = true; if (convite) convite.prompt(); });
 document.getElementById("instalar-nao").addEventListener("click", () => { localStorage.setItem("instalar-nao", "1"); document.getElementById("instalar").hidden = true; });
 if (ehIOS && !/CriOS|FxiOS|Instagram|FBAN|FBAV/.test(navigator.userAgent)) oferecerInstalar('Para ter o ícone na tela inicial: toque em Compartilhar no Safari e depois em "Adicionar à Tela de Início".', false);
+addEventListener("hashchange", () => { const id = conviteDoEndereco(); if (id && dados) conferirConvite(id); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && dados && dados.convite && dados.convite.codigo === "rede") conferirConvite(); });
+const conviteNovo = conviteDoEndereco();
 carregar().then(() => {
+  conferirConvite(conviteNovo);
   for (const id of ["abrir-nova", "ver-edicoes", "ver-prontas", "abrir-estilos", "abrir-config", "abrir-aviso"]) document.getElementById(id).disabled = false;
   conferirAparelho();   // demora alguns segundos; apaga o Nova ideia se o aparelho não conseguir editar
   if (location.hash === "#estilos") abrirEstilos();
